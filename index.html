@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOASEG · Análise Postural por Vídeo v4</title>
+<style>
+:root{
+  --navy:#0D1B2A; --navy-2:#152A40; --navy-3:#1E3A55;
+  --gold:#C9A84C; --gold-dim:#8A7433;
+  --paper:#F2F1EC;--ink:#0A1420;
+  --f1:#3FA34D; --f2:#E0A32E; --f3:#C4453A;
+  --line:rgba(201,168,76,.22);
+  --mono:ui-monospace,"Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy);color:var(--paper);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1220px;margin:0 auto;padding:0 20px 90px}
+header.top{border-bottom:1px solid var(--line);padding:24px 0 18px}
+.brand{font-family:var(--mono);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+.brand.dim{color:#5E7186}
+h1{margin:8px 0 0;font-size:clamp(23px,4vw,36px);font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.sub{margin:10px 0 0;max-width:66ch;color:#B9C4CF;font-size:14px}
+section{margin-top:32px}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold-dim);display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.eyebrow::after{content:"";flex:1;height:1px;background:var(--line)}
+.panel{background:var(--navy-2);border:1px solid var(--line);padding:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+@media(max-width:900px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+label{display:block;font-size:12px;color:#9FB0C0;margin-bottom:5px}
+input,select,button{font-family:inherit;font-size:14px}
+input[type=number],input[type=text],select{width:100%;padding:9px 10px;background:var(--navy);color:var(--paper);border:1px solid var(--navy-3);border-radius:2px;font-family:var(--mono)}
+input[type=file]{width:100%;color:#B9C4CF;font-size:13px}
+input:focus,select:focus,button:focus{outline:2px solid var(--gold);outline-offset:1px}
+.field{margin-bottom:13px}
+button{padding:10px 18px;background:var(--gold);color:var(--ink);border:none;border-radius:2px;font-weight:640;cursor:pointer}
+button:hover:not(:disabled){background:#DCBB5C}
+button:disabled{background:var(--navy-3);color:#6F8093;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold-dim);font-weight:520}
+button.ghost:hover:not(:disabled){background:rgba(201,168,76,.09)}
+button.mini{padding:6px 12px;font-size:12.5px}
+button.danger{background:transparent;color:#E88C84;border:1px solid #7d3a34;font-weight:520}
+button.danger:hover{background:rgba(196,69,58,.12)}
+.stage{position:relative;background:#000;border:1px solid var(--navy-3);aspect-ratio:16/9;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#overlay{pointer-events:none}
+.stage .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5E7186;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-align:center;padding:20px;pointer-events:none}
+.progress{height:3px;background:var(--navy-3);margin-top:14px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--gold);transition:width .1s linear}
+.status{font-family:var(--mono);font-size:12px;color:#9FB0C0;margin-top:8px;min-height:18px}
+.vcard{border:1px solid var(--navy-3);background:var(--navy);padding:11px 14px;margin-bottom:9px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;cursor:pointer}
+.vcard.sel{border-color:var(--gold)}
+.vcard .nm{font-weight:600;flex:1;min-width:140px}
+.vcard .meta{font-family:var(--mono);font-size:11.5px;color:#8CA0B4}
+.badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border:1px solid}
+.badge.ok{color:var(--f1);border-color:var(--f1)}
+.badge.warn{color:var(--f2);border-color:var(--f2)}
+.badge.bad{color:var(--f3);border-color:var(--f3)}
+.badge.off{color:#6F8093;border-color:#3A4F66}
+.thresh{border:1px solid var(--navy-3);padding:12px;background:var(--navy)}
+.thresh h4{margin:0 0 3px;font-size:13.5px;font-weight:600}
+.thresh .ref{font-family:var(--mono);font-size:10px;color:#7E8FA0;margin-bottom:8px}
+.thresh .como{font-size:11.5px;color:#A8B7C6;margin-bottom:9px;line-height:1.45}
+.pair{display:flex;gap:9px}.pair>div{flex:1}
+.swatch{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--navy-3)}
+th:first-child,td:first-child{text-align:left}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-dim);font-weight:500;border-bottom:1px solid var(--line)}
+td{font-family:var(--mono);color:#E4E9EE}
+td:first-child{font-family:var(--sans);color:var(--paper)}
+tr.excl td{color:#6F8093}
+.alert{border-left:3px solid var(--f2);background:rgba(224,163,46,.09);padding:11px 14px;font-size:13px;margin-top:12px;color:#EBDCBB}
+.alert.stop{border-color:var(--f3);background:rgba(196,69,58,.1);color:#F0CFCB}
+.alert.info{border-color:var(--gold);background:var(--navy-2);color:#D6DEE6}
+.stamp{display:inline-block;border:2px solid var(--f2);color:var(--f2);font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:5px 12px;transform:rotate(-1.2deg);margin:6px 0}
+.ficha{border:1px solid var(--line);background:var(--navy-2);padding:16px;margin-bottom:14px}
+.ficha h3{margin:0 0 4px;font-size:16px}
+.ficha .fmeta{font-family:var(--mono);font-size:11.5px;color:#8CA0B4;margin-bottom:12px}
+.qa{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--navy-3);border:1px solid var(--navy-3)}
+@media(max-width:900px){.qa{grid-template-columns:1fr 1fr}}
+.qa>div{background:var(--navy-2);padding:11px}
+.qa .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#7E8FA0}
+.qa .v{font-family:var(--mono);font-size:19px;margin-top:4px}
+.qa .v.warn{color:var(--f2)}.qa .v.bad{color:var(--f3)}
+.hidden{display:none}
+.plan{border:1px solid var(--gold-dim);background:rgba(201,168,76,.06);padding:14px 16px;font-size:13.5px;color:#E8E2CF}
+.plan b{color:var(--gold)}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:#6F8093}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+    <div>
+      <span class="brand">VOASEG · Análise Postural por Vídeo</span> <span class="brand dim">· v6.9.5 — cobertura do trecho garantida</span>
+      <h1>Dose postural por amostragem de jornada</h1>
+    </div>
+    <button class="danger mini" id="btnNova">Nova avaliação</button>
+  </div>
+  <p class="sub">Mede ângulos articulares em vários vídeos, respeita o plano de filmagem de cada um e compõe a exposição pela organização do trabalho. Processamento local — nenhum vídeo sai desta máquina.</p>
+</header>
+<div id="retomarBox" class="alert info hidden" style="margin-top:16px"></div>
+
+<section>
+  <div class="eyebrow">1 · Organização do trabalho</div>
+  <div class="panel">
+    <div class="grid4">
+      <div class="field">
+        <label for="modo">Como o trabalho se organiza?</label>
+        <select id="modo">
+          <option value="ciclico">Ciclo que se repete (paletização, costura…)</option>
+          <option value="continuo">Contínuo na mesma atividade (computador, caixa…)</option>
+          <option value="tarefas">Tarefas variadas (soldador, manutenção…)</option>
+        </select>
+      </div>
+      <div class="field" id="fProd">
+        <label for="prod">Produção real por dia (ciclos/dia)</label>
+        <input type="number" id="prod" min="1" step="1" placeholder="do apontamento, não a meta">
+      </div>
+      <div class="field" id="fAtiv">
+        <label for="ativ">Minutos por dia NA atividade</label>
+        <input type="number" id="ativ" min="10" step="5" placeholder="ex.: 422">
+      </div>
+      <div class="field">
+        <label for="jorn">Jornada diária (min)</label>
+        <input type="number" id="jorn" value="528" min="60" step="1">
+      </div>
+      <div class="field">
+        <label for="conf">Confiança mínima do ponto</label>
+        <input type="number" id="conf" value="0.35" min="0.05" max="0.95" step="0.05">
+      </div>
+    </div>
+    <div class="plan" id="plano"></div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">2 · Faixas angulares — já preenchidas, mexa só se quiser</div>
+  <div class="alert info" style="margin:0 0 14px">
+    <b>Como funciona:</b> é um semáforo. O app cronometra quanto tempo cada parte do corpo passa no verde, amarelo e vermelho — os números dizem só <b>onde a cor muda</b>. <b>Nada é obrigatório preencher.</b> Para laudo, vale preencher a <b>origem</b> de cada um.
+  </div>
+  <div class="panel" style="margin-bottom:14px"><div class="grid3">
+    <div class="field" style="margin-bottom:0"><label for="presetSel">Preset de faixas — preenche valores e origem conforme o método</label>
+      <select id="presetSel">
+        <option value="personalizado">Personalizado (critério do RT)</option>
+        <option value="reba">REBA — Hignett &amp; McAtamney (2000)</option>
+        <option value="rula">RULA — McAtamney &amp; Corlett (1993)</option>
+        <option value="iso11226">ISO 11226 — posturas estáticas</option>
+      </select></div>
+    <div class="field" style="grid-column:span 2;margin-bottom:0"><label>&nbsp;</label>
+      <div class="status" style="margin:0" id="presetTxt">Escolher um preset substitui as faixas e as origens de todos os segmentos. Qualquer edição manual depois volta o preset para "Personalizado".</div></div>
+  </div></div>
+  <div class="grid3" id="threshBox"></div>
+</section>
+
+<section>
+  <div class="eyebrow">3 · Vídeos da amostra</div>
+  <div class="grid2">
+    <div>
+      <div class="stage" id="stage">
+        <video id="vid" playsinline muted preload="auto" controls></video>
+        <canvas id="overlay"></canvas>
+        <div class="hint" id="hint">adicione vídeos e selecione um na lista</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <button class="mini" id="btnPlay">&#9654; Play</button>
+        <button class="mini ghost" id="btnJ0">Início</button>
+        <button class="mini ghost" data-j="-1">&minus;1s</button>
+        <button class="mini ghost" data-j="-0.1">&minus;0,1s</button>
+        <button class="mini ghost" data-j="0.1">+0,1s</button>
+        <button class="mini ghost" data-j="1">+1s</button>
+        <span class="status" id="tempoTxt" style="margin:0">0.0 s</span>
+      </div>
+      <div class="status" style="margin-top:6px">Esqueleto: <span style="color:var(--f1)">verde</span> ok · <span style="color:var(--f2)">amarelo</span> atenção · <span style="color:var(--f3)">vermelho</span> crítico · <span style="color:#5E6B78">tracejado cinza</span> = não medido neste vídeo</div>
+      <div class="field" style="margin-top:12px">
+        <label for="file">Adicionar vídeo(s) — mp4, webm, mov</label>
+        <input type="file" id="file" accept="video/*" multiple>
+      </div>
+      <div id="vlist"></div>
+    </div>
+
+    <div class="panel" id="vform" style="opacity:.4;pointer-events:none">
+      <div class="grid2">
+        <div class="field"><label for="mPlano">Plano de filmagem <span style="color:var(--gold)">(define o que este vídeo pode medir)</span></label>
+          <select id="mPlano">
+            <option value="sagital">De lado (sagital)</option>
+            <option value="frontal">De frente (frontal)</option>
+          </select>
+        </div>
+        <div class="field" id="fLado"><label for="mLado">Lado do corpo mais próximo da câmera</label>
+          <select id="mLado">
+            <option value="D">Direito</option>
+            <option value="E">Esquerdo</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="mPostura">Postura predominante <span style="color:var(--gold)">(sentado desliga o joelho)</span></label>
+          <select id="mPostura">
+            <option value="pe">Em pé (mede joelho — agachamento conta)</option>
+            <option value="sentado">Sentado (joelho imposto pelo assento — excluído)</option>
+          </select>
+        </div>
+        <div class="field"><label>Fotos-evidência do laudo</label>
+          <label style="display:flex;gap:8px;align-items:center;color:#B9C4CF;font-size:13px;margin-top:8px">
+            <input type="checkbox" id="mBlur" checked style="width:auto"> borrar o rosto do trabalhador nas fotos
+          </label>
+        </div>
+      </div>
+      <div class="alert info" id="capacidade" style="margin:0 0 13px;font-size:12.5px"></div>
+      <div class="grid2">
+        <div class="field"><label for="mRotulo">Rótulo do vídeo</label><input type="text" id="mRotulo" placeholder="ex.: digitação — manhã"></div>
+        <div class="field"><label for="mBloco">Bloco do turno</label>
+          <select id="mBloco"><option value="inicio">Início do turno</option><option value="meio">Meio do turno</option><option value="fim">Fim do turno</option></select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="mHora">Horário da filmagem</label><input type="text" id="mHora" placeholder="ex.: 08:15"></div>
+        <div class="field" id="fCiclos"><label for="mCiclos">Ciclos completos neste vídeo</label><input type="number" id="mCiclos" min="1" step="1"></div>
+        <div class="field hidden" id="fRepresenta"><label for="mRepresenta">Minutos do dia que este vídeo representa</label><input type="number" id="mRepresenta" min="1" step="1"></div>
+      </div>
+      <div id="fTarefa" class="hidden">
+        <div class="grid2">
+          <div class="field"><label for="mTarefa">Nome da tarefa</label><input type="text" id="mTarefa"></div>
+          <div class="field"><label for="mDurReal">Duração real da tarefa (min)</label><input type="number" id="mDurReal" min="0.5" step="0.5"></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="mT0">Início da análise (s)</label><input type="number" id="mT0" value="0" min="0" step="0.1"></div>
+        <div class="field"><label for="mT1">Fim da análise (s)</label><input type="number" id="mT1" value="0" min="0" step="0.1"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="mFps">Amostras por segundo</label>
+          <select id="mFps"><option value="2">2/s</option><option value="4" selected>4/s</option><option value="8">8/s</option></select>
+        </div>
+        <div class="field"><label>Escala (opcional — conferência interna)</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="mini ghost" id="btnCalib">Calibrar</button>
+            <button class="mini ghost" id="btnLimparCalib">Limpar</button>
+            <span class="status" id="calibTxt" style="margin:0">sem escala</span>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label>Trabalhador (use quando houver mais pessoas no quadro)</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="mini ghost" id="btnTrava">Travar no trabalhador</button>
+          <button class="mini ghost" id="btnLimparTrava">Limpar</button>
+          <span class="status" id="travaTxt" style="margin:0">sem trava — detector livre</span>
+        </div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button id="run">Analisar este vídeo</button>
+        <button id="stopA" class="ghost hidden">Interromper</button>
+      </div>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="status" id="status">Selecione um vídeo.</div>
+      <div id="vqa"></div>
+    </div>
+  </div>
+</section>
+
+<section id="secFreq" class="hidden">
+  <div class="eyebrow">4 · Frequência das tarefas — com fonte</div>
+  <div id="freqBox"></div>
+  <div class="alert info">A frequência não vem do vídeo: documento (OS, apontamento) ou entrevista com encarregado, sempre identificada. Sem fonte, a ficha sai como registro isolado.</div>
+</section>
+
+<section>
+  <div class="eyebrow">5 · Consolidação</div>
+  <button id="btnCons">Consolidar amostra</button>
+  <div id="consAlerts"></div>
+  <div id="consOut" class="hidden" style="margin-top:18px"></div>
+  <div id="sugBox" class="hidden" style="margin-top:14px"><div class="panel">
+    <div class="eyebrow" style="margin-bottom:10px">Sugestão de método — regras declaradas sobre a medição</div>
+    <div class="grid3">
+      <div class="field"><label for="sugCarga">Manuseio de carga na tarefa (declaração)</label>
+        <select id="sugCarga"><option value="0">Sem carga relevante (&lt; 3 kg)</option><option value="1">Carga presente (≥ 3 kg)</option><option value="2">Levantamento manual frequente</option></select></div>
+      <div class="field"><label for="sugInfo">Posto informatizado?</label>
+        <select id="sugInfo"><option value="0">Não</option><option value="1">Sim (computador)</option></select></div>
+      <div class="field"><label>&nbsp;</label><button class="mini" id="btnSugerir" style="width:100%">Sugerir método de avaliação</button></div>
+    </div>
+    <div id="sugOut"></div>
+  </div></div>
+</section>
+
+<section id="secReba">
+  <div class="eyebrow">6 · REBA — escore do método (opcional)</div>
+  <div class="panel">
+    <div class="alert info" style="margin:0 0 14px">
+      <b>Como funciona:</b> os ângulos vêm da medição (botão abaixo) e você declara o que a câmera não vê — rotações, punho, carga, pega, apoio e atividade. O app calcula o escore REBA da postura <b>típica</b> (média do período) e da <b>de pico</b> (P95), e a distribuição do tempo por nível de ação. Ângulo negativo = extensão.
+    </div>
+    <div class="grid3">
+      <div class="field"><label for="rbLado">Lado avaliado</label>
+        <select id="rbLado"><option value="D">Direito</option><option value="E">Esquerdo</option></select></div>
+      <div class="field"><label>&nbsp;</label>
+        <button class="mini ghost" id="rbPuxar" style="width:100%">Puxar ângulos da medição</button></div>
+      <div class="field"><label>&nbsp;</label>
+        <button class="mini" id="rbCalc" style="width:100%">Calcular escore REBA</button></div>
+    </div>
+    <table style="margin-bottom:12px"><thead><tr><th>Ângulo (graus)</th><th>Postura típica</th><th>Postura de pico</th></tr></thead><tbody>
+      <tr><td>Tronco (− = extensão)</td><td><input type="number" id="rbTroncoT" step="1"></td><td><input type="number" id="rbTroncoP" step="1"></td></tr>
+      <tr><td>Pescoço (− = extensão)</td><td><input type="number" id="rbPescT" step="1"></td><td><input type="number" id="rbPescP" step="1"></td></tr>
+      <tr><td>Braço (− = extensão)</td><td><input type="number" id="rbBracoT" step="1"></td><td><input type="number" id="rbBracoP" step="1"></td></tr>
+      <tr><td>Antebraço</td><td><input type="number" id="rbAntebT" step="1"></td><td><input type="number" id="rbAntebP" step="1"></td></tr>
+      <tr><td>Punho (manual — a câmera não vê)</td><td><input type="number" id="rbPunhoT" step="1" value="0"></td><td><input type="number" id="rbPunhoP" step="1" value="0"></td></tr>
+    </tbody></table>
+    <div class="grid3">
+      <div class="field"><label for="rbPernas">Pernas — apoio</label>
+        <select id="rbPernas"><option value="1">Sentado / em pé bilateral simétrico (1)</option><option value="2">Unilateral, apoio leve ou instável (2)</option></select></div>
+      <div class="field"><label for="rbJoelho">Flexão de joelho (só em pé)</label>
+        <select id="rbJoelho"><option value="0">Sem flexão relevante / sentado (+0)</option><option value="1">30–60° (+1)</option><option value="2">&gt;60° (+2)</option></select></div>
+      <div class="field"><label for="rbCarga">Carga / força</label>
+        <select id="rbCarga"><option value="0">&lt; 5 kg (+0)</option><option value="1">5–10 kg (+1)</option><option value="2">&gt; 10 kg (+2)</option></select></div>
+      <div class="field"><label for="rbPega">Qualidade da pega</label>
+        <select id="rbPega"><option value="0">Boa / sem pega (+0)</option><option value="1">Regular (+1)</option><option value="2">Ruim (+2)</option><option value="3">Inaceitável (+3)</option></select></div>
+      <div class="field" style="grid-column:span 2"><label>Modificadores declarados</label>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;color:#B9C4CF;font-size:13px">
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbTroncoGiro" style="width:auto"> tronco rotacionado/inclinado (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbPescGiro" style="width:auto"> cabeça rotacionada/inclinada (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbBracoAbd" style="width:auto"> braço abduzido/rotacionado (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbOmbroElev" style="width:auto"> ombro elevado (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbBracoApoio" style="width:auto"> braço apoiado / a favor da gravidade (−1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbPunhoDesvio" style="width:auto"> punho com desvio/torção (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbBrusca" style="width:auto"> força aplicada bruscamente (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbEstatico" style="width:auto"> estático &gt;1 min (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbRepetitivo" style="width:auto"> repetitivo &gt;4×/min (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rbInstavel" style="width:auto"> mudanças bruscas / instável (+1)</label>
+        </div></div>
+    </div>
+    <div id="rbOut" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<section id="secRula">
+  <div class="eyebrow">7 · RULA — escore do método (opcional)</div>
+  <div class="panel">
+    <div class="alert info" style="margin:0 0 14px">
+      <b>Membros superiores</b> (posto informatizado e administrativo). Ângulos vêm da medição; punho, torção e fatores não visuais são declarados por você. Ângulo negativo = extensão. Referência: McAtamney &amp; Corlett (1993).
+    </div>
+    <div class="grid3">
+      <div class="field"><label for="rlLado">Lado avaliado</label>
+        <select id="rlLado"><option value="D">Direito</option><option value="E">Esquerdo</option></select></div>
+      <div class="field"><label>&nbsp;</label>
+        <button class="mini ghost" id="rlPuxar" style="width:100%">Puxar ângulos da medição</button></div>
+      <div class="field"><label>&nbsp;</label>
+        <button class="mini" id="rlCalc" style="width:100%">Calcular escore RULA</button></div>
+    </div>
+    <table style="margin-bottom:12px"><thead><tr><th>Ângulo (graus)</th><th>Postura típica</th><th>Postura de pico</th></tr></thead><tbody>
+      <tr><td>Braço (− = extensão)</td><td><input type="number" id="rlBracoT" step="1"></td><td><input type="number" id="rlBracoP" step="1"></td></tr>
+      <tr><td>Antebraço</td><td><input type="number" id="rlAntebT" step="1"></td><td><input type="number" id="rlAntebP" step="1"></td></tr>
+      <tr><td>Punho (manual — a câmera não vê)</td><td><input type="number" id="rlPunhoT" step="1" value="0"></td><td><input type="number" id="rlPunhoP" step="1" value="0"></td></tr>
+      <tr><td>Pescoço (− = extensão)</td><td><input type="number" id="rlPescT" step="1"></td><td><input type="number" id="rlPescP" step="1"></td></tr>
+      <tr><td>Tronco (− = extensão)</td><td><input type="number" id="rlTroncoT" step="1"></td><td><input type="number" id="rlTroncoP" step="1"></td></tr>
+    </tbody></table>
+    <div class="grid3">
+      <div class="field"><label for="rlTorcao">Torção do punho (pronação/supinação)</label>
+        <select id="rlTorcao"><option value="1">Média (1)</option><option value="2">Extrema (2)</option></select></div>
+      <div class="field"><label for="rlPernas">Pernas</label>
+        <select id="rlPernas"><option value="1">Apoiadas, peso simétrico (1)</option><option value="2">Sem apoio / assimétrico (2)</option></select></div>
+      <div class="field"><label for="rlCarga">Carga / força (RULA)</label>
+        <select id="rlCarga"><option value="0">&lt; 2 kg intermitente (+0)</option><option value="1">2–10 kg intermitente (+1)</option><option value="2">2–10 kg estática/repetitiva ou &gt;10 kg intermitente (+2)</option><option value="3">&gt; 10 kg estática/repetitiva, golpes ou força brusca (+3)</option></select></div>
+      <div class="field" style="grid-column:span 3"><label>Modificadores declarados</label>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;color:#B9C4CF;font-size:13px">
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlSentado" style="width:auto"> postura sentada</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlTroncoApoio" style="width:auto"> encosto sustenta efetivamente o tronco, quadril-tronco &gt;90° (verificado em campo)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlOmbroElev" style="width:auto"> ombro elevado (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlAbd" style="width:auto"> braço abduzido/rotacionado (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlApoio" style="width:auto"> braço apoiado (−1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlAntebLado" style="width:auto"> antebraço cruza a linha média ou trabalha para o lado (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlPunhoDesvio" style="width:auto"> punho com desvio radial/ulnar (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlPescRot" style="width:auto"> cabeça rotacionada (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlPescIncl" style="width:auto"> cabeça inclinada (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlTroncoRot" style="width:auto"> tronco rotacionado (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlTroncoIncl" style="width:auto"> tronco inclinado (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlEstatico" style="width:auto"> estático &gt;1 min (+1)</label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rlRepetitivo" style="width:auto"> repetitivo &gt;4×/min (+1)</label>
+        </div></div>
+    </div>
+    <div id="rlOut" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<section id="secOut">
+  <div class="eyebrow">8 · Laudo e saída</div>
+  <div class="panel" style="margin-bottom:14px"><div class="grid3">
+    <div class="field"><label for="idEmpresa">Empresa</label><input type="text" id="idEmpresa"></div>
+    <div class="field"><label for="idSetor">Setor / unidade</label><input type="text" id="idSetor"></div>
+    <div class="field"><label for="idGhe">GHE / função avaliada</label><input type="text" id="idGhe"></div>
+    <div class="field"><label for="idAval">Avaliador</label><input type="text" id="idAval" value="Valdomiro Olegário de Araújo Júnior"></div>
+    <div class="field"><label for="idReg">Registros</label><input type="text" id="idReg" value="CRP-AL 15/6031 · TST MTE-AL 000362-0"></div>
+    <div class="field"><label for="idData">Data da avaliação</label><input type="text" id="idData" placeholder="dd/mm/aaaa"></div>
+  </div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button id="btnLaudo">Gerar laudo (imprimir / PDF)</button>
+    <button class="ghost" id="btnJson">Exportar JSON completo</button>
+    <button class="ghost" id="btnCsv">Exportar CSV do consolidado</button>
+    <button class="ghost" id="btnCsvSerie">Exportar CSV da série (por quadro)</button>
+  </div>
+  <div class="field" style="margin-top:14px;max-width:460px">
+    <label for="jsonIn">Ou gerar laudo a partir de um JSON já exportado</label>
+    <input type="file" id="jsonIn" accept=".json,application/json">
+  </div>
+</section>
+
+<footer>
+  Motor híbrido: BlazePose GHUM (tronco e pescoço, 3D monocular) + MoveNet Thunder (antebraço e perna, 2D no plano) · mediana-3, histerese de 2 amostras, permanência estática ≥ 4 s · mede exposição angular; não emite escore de ferramenta, não classifica risco, não declara conformidade.
+</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.20.0/dist/tf-core.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter@4.20.0/dist/tf-converter.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl@4.20.0/dist/tf-backend-webgl.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-cpu@4.20.0/dist/tf-backend-cpu.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   VOASEG · Análise Postural por Vídeo v4
+   Novo: ângulo com sinal (flexão x extensão), plano e lado declarados
+   por vídeo com máscara automática, joelho medido, escala informativa.
+   Mede exposição angular. Não classifica risco.
+   ===================================================================== */
+
+/* Índices do BlazePose (33 pontos, com coordenadas 3D monoculares) */
+const KP={nariz:0,earE:7,earD:8,ombroE:11,ombroD:12,cotoveloE:13,cotoveloD:14,
+          punhoE:15,punhoD:16,indexE:19,indexD:20,pinkyE:17,pinkyD:18,quadrilE:23,quadrilD:24,joelhoE:25,joelhoD:26,tornE:27,tornD:28};
+const PONTOS_DESENHO=new Set([7,8,11,12,13,14,15,16,23,24,25,26,27,28]);
+
+/* Fusão de detectores: membros do MoveNet (estáveis no plano) sobrepostos
+   ao esqueleto BlazePose (tronco/pescoço 3D). Índices MoveNet → BlazePose. */
+const MAPA_MOVE={5:11,6:12,7:13,8:14,9:15,10:16,11:23,12:24,13:25,14:26,15:27,16:28};
+function fundir(kpB,kpM){
+  const kp=kpB.map(p=>({x:p.x,y:p.y,score:p.score}));
+  if(kpM)Object.entries(MAPA_MOVE).forEach(([m,b])=>{
+    const q=kpM[+m];if(q)kp[+b]={x:q.x,y:q.y,score:q.score};
+  });
+  return kp;
+}
+
+/* Álgebra 3D */
+const v3=(a,b)=>({x:b.x-a.x,y:b.y-a.y,z:(b.z||0)-(a.z||0)});
+const dot3=(a,b)=>a.x*b.x+a.y*b.y+(a.z||0)*(b.z||0);
+const cross3=(a,b)=>({x:a.y*(b.z||0)-(a.z||0)*b.y,y:(a.z||0)*b.x-a.x*(b.z||0),z:a.x*b.y-a.y*b.x});
+const mag3=a=>Math.hypot(a.x,a.y,a.z||0);
+const norm3=a=>{const m=mag3(a)||1;return{x:a.x/m,y:a.y/m,z:(a.z||0)/m};};
+const clamp1=x=>Math.max(-1,Math.min(1,x));
+const ang3=(a,b)=>Math.acos(clamp1(dot3(norm3(a),norm3(b))))*180/Math.PI;
+const mid3=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:((a.z||0)+(b.z||0))/2});
+
+/* plano: em que filmagem o segmento é mensurável · lado: null = central */
+const SEGMENTOS=[
+ {id:"tronco_flex",nome:"Tronco — flexão",tipo:"mono",sinal:true,plano:"3d",lado:null,ref:"inclinação do eixo do tronco para frente/trás",l1:20,l2:60,e1:0,e2:20,origem:"",origemExt:""},
+ {id:"tronco_lat",nome:"Tronco — inclinação lateral",tipo:"mono",sinal:false,plano:"3d",lado:null,ref:"estimativa 3D monocular",l1:10,l2:20,origem:""},
+ {id:"cervical",nome:"Pescoço — flexão",tipo:"mono",sinal:true,plano:"3d",lado:null,ref:"cabeça em relação ao eixo do tronco",l1:20,l2:45,e1:0,e2:0,origem:"",origemExt:""},
+ {id:"ombroE",nome:"Braço esquerdo",tipo:"mono",sinal:true,plano:"3d",lado:"E",ref:"elevação — ângulo no ombro",l1:20,l2:45,e1:20,e2:999,origem:"",origemExt:""},
+ {id:"ombroD",nome:"Braço direito",tipo:"mono",sinal:true,plano:"3d",lado:"D",ref:"elevação — ângulo no ombro",l1:20,l2:45,e1:20,e2:999,origem:"",origemExt:""},
+ {id:"cotoveloE",nome:"Antebraço esquerdo",tipo:"zona",sinal:false,plano:"3d",lado:"E",ref:"flexão do cotovelo (0° = estendido)",l1:60,l2:100,origem:""},
+ {id:"cotoveloD",nome:"Antebraço direito",tipo:"zona",sinal:false,plano:"3d",lado:"D",ref:"flexão do cotovelo (0° = estendido)",l1:60,l2:100,origem:""},
+ {id:"joelhoE",nome:"Perna esquerda",tipo:"mono",sinal:false,plano:"3d",lado:"E",ref:"flexão do joelho (0° = estendida)",l1:30,l2:60,origem:""},
+ {id:"joelhoD",nome:"Perna direita",tipo:"mono",sinal:false,plano:"3d",lado:"D",ref:"flexão do joelho (0° = estendida)",l1:30,l2:60,origem:""},
+];
+const SEGMAP=Object.fromEntries(SEGMENTOS.map(s=>[s.id,s]));
+
+/* Um segmento é mensurável no vídeo se o plano bate e, quando lateralizado,
+   se o lado é o que está perto da câmera. */
+function mensuravel(seg,meta){
+  if(seg.plano!=="3d"&&seg.plano!==meta.plano) return {ok:false,motivo:seg.plano==="frontal"?"exige filmagem de frente":"exige filmagem de lado"};
+  if(seg.lado && meta.plano==="sagital" && seg.lado!==meta.lado)
+    return {ok:false,motivo:"membro do lado oposto à câmera (oclusão)"};
+  if(seg.id.indexOf("joelho")===0 && meta.postura==="sentado")
+    return {ok:false,motivo:"postura sentada — flexão de joelho imposta pelo assento, não avaliada"};
+  return {ok:true,motivo:""};
+}
+
+const el=id=>document.getElementById(id);
+const vid=el("vid"),overlay=el("overlay"),octx=overlay.getContext("2d");
+const work=document.createElement("canvas"),wctx=work.getContext("2d",{willReadFrequently:true});
+let detector=null,detMove=null,videos=[],selId=null,abortar=false,calibrando=false,calibPts=[],travando=false;
+let consolidado=null;let freqMap={};
+
+/* ---------- planos de filmagem ---------- */
+const PLANOS={
+ ciclico:"<b>Tarefa cíclica:</b> 3 a 5 ciclos completos no total, em pelo menos dois blocos do turno. Informe os ciclos de cada vídeo e a produção real do dia (apontamento).",
+ continuo:"<b>Trabalho contínuo:</b> 3 janelas de 5–10 min, uma por bloco do turno. Informe quantos <b>minutos do dia</b> cada vídeo representa — a soma precisa fechar com o tempo na atividade.",
+ tarefas:"<b>Tarefas variadas:</b> filme cada tarefa relevante. Cada vídeo vira uma ficha. A frequência entra na seção 4, com fonte."
+};
+function aplicarModo(){
+  const m=el("modo").value;
+  el("fProd").style.display=m==="ciclico"?"":"none";
+  el("fAtiv").style.display=m==="continuo"?"":"none";
+  el("fCiclos").classList.toggle("hidden",m!=="ciclico");
+  el("fRepresenta").classList.toggle("hidden",m!=="continuo");
+  el("fTarefa").classList.toggle("hidden",m!=="tarefas");
+  el("secFreq").classList.toggle("hidden",m!=="tarefas");
+  el("plano").innerHTML=PLANOS[m];
+}
+el("modo").addEventListener("change",aplicarModo);
+
+/* ---------- faixas ---------- */
+function montarLimiares(){
+  el("threshBox").innerHTML=SEGMENTOS.map((s,i)=>{
+    const zona=s.tipo==="zona";
+    return`<div class="thresh"><h4>${s.nome}</h4><div class="ref">${s.ref}</div>
+      <div class="como">${zona
+        ?'Tanto pouco quanto muito é ruim. Dentro da zona = <b style="color:var(--f1)">verde</b>; fora = <b style="color:var(--f2)">amarelo</b>.'
+        :'Abaixo do 1º = <b style="color:var(--f1)">verde</b> · entre = <b style="color:var(--f2)">amarelo</b> · acima do 2º = <b style="color:var(--f3)">vermelho</b>.'}</div>
+      <div class="pair">
+        <div><label>${zona?'<span class="swatch" style="background:var(--f1)"></span>Zona verde: de':'<span class="swatch" style="background:var(--f2)"></span>Amarelo a partir de'}</label>
+          <input type="number" data-i="${i}" data-k="l1" value="${s.l1}" step="1" min="0" max="180"></div>
+        <div><label>${zona?'<span class="swatch" style="background:var(--f1)"></span>até':'<span class="swatch" style="background:var(--f3)"></span>Vermelho a partir de'}</label>
+          <input type="number" data-i="${i}" data-k="l2" value="${s.l2}" step="1" min="0" max="180"></div>
+      </div>
+      <div style="margin-top:8px"><label>Origem do parâmetro</label>
+        <input type="text" data-i="${i}" data-k="origem" placeholder="ex.: critério do RT" value="${s.origem}"></div>
+      ${s.sinal?`<div class="como" style="margin-top:12px">Extensão (ângulo negativo) — faixa própria. Em branco = extensão não pontua. Use 0 para "qualquer extensão".</div>
+      <div class="pair">
+        <div><label><span class="swatch" style="background:var(--f2)"></span>Extensão amarela a partir de</label>
+          <input type="number" data-i="${i}" data-k="e1" value="${s.e1===null||s.e1===undefined?"":s.e1}" step="1" min="0" max="999"></div>
+        <div><label><span class="swatch" style="background:var(--f3)"></span>Extensão vermelha a partir de</label>
+          <input type="number" data-i="${i}" data-k="e2" value="${s.e2===null||s.e2===undefined?"":s.e2}" step="1" min="0" max="999"></div>
+      </div>
+      <div style="margin-top:8px"><label>Origem do parâmetro de extensão</label>
+        <input type="text" data-i="${i}" data-k="origemExt" placeholder="ex.: RULA — extensão do pescoço pontua 4" value="${s.origemExt||""}"></div>`:""}
+     </div>`;}).join("");
+}
+montarLimiares();
+el("threshBox").addEventListener("input",e=>{
+  const t=e.target,i=t.dataset.i,k=t.dataset.k;
+  if(i===undefined)return;
+  SEGMENTOS[i][k]=(k==="origem"||k==="origemExt")?t.value
+    :(t.value===""?null:parseFloat(t.value));
+  if(presetAtual!=="personalizado"){presetAtual="personalizado";el("presetSel").value="personalizado";}
+  salvarDebounce();
+});
+
+/* ---------- geometria ---------- */
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,score:Math.min(a.score,b.score)});
+const vet=(a,b)=>({x:b.x-a.x,y:b.y-a.y});
+function angEntre(v1,v2){const d=v1.x*v2.x+v1.y*v2.y,m=Math.hypot(v1.x,v1.y)*Math.hypot(v2.x,v2.y);
+  return m===0?null:Math.acos(Math.max(-1,Math.min(1,d/m)))*180/Math.PI;}
+const okP=(pts,c)=>pts.every(p=>p&&p.score>=c);
+
+/* ---------- motor de ângulos 3D ----------
+   Usa os landmarks 3D monoculares do BlazePose. Flexão sai com sinal
+   (positivo = frente; negativo = extensão) decomposta no referencial do
+   próprio tronco; abdução do braço é estimada (informativa). Sem 3D no
+   quadro, cai para os pontos 2D com z=0 (comportamento anterior). */
+function angulosDoQuadro(kp2,kp3,minConf){
+  const r={tronco_flex:null,tronco_lat:null,cervical:null,tronco_rot:null,
+    ombroE:null,ombroD:null,ombroE_abd:null,ombroD_abd:null,
+    cotoveloE:null,cotoveloD:null,joelhoE:null,joelhoD:null,
+    punhoE_est:null,punhoD_est:null};
+  const ok=i=>kp2[i]&&kp2[i].score>=minConf;
+  const P=i=>(kp3&&kp3[i]&&isFinite(kp3[i].x))?kp3[i]:{x:kp2[i].x,y:kp2[i].y,z:0};
+  if(!(ok(KP.ombroE)&&ok(KP.ombroD)&&ok(KP.quadrilE)&&ok(KP.quadrilD))){
+    /* sem tronco, só articulações locais */
+  }else{
+    const mS=mid3(P(KP.ombroE),P(KP.ombroD)),mQ=mid3(P(KP.quadrilE),P(KP.quadrilD));
+    const T=v3(mQ,mS),Tn=norm3(T);
+    const S=norm3(v3(P(KP.ombroE),P(KP.ombroD)));        /* eixo lateral E→D */
+    const UP={x:0,y:-1,z:0};
+    let F=norm3(cross3(S,UP));                            /* eixo para frente */
+    if(ok(KP.nariz)){const N=v3(mS,P(KP.nariz));if(dot3(N,F)<0)F={x:-F.x,y:-F.y,z:-F.z};}
+
+    r.tronco_lat=Math.abs(Math.asin(clamp1(dot3(Tn,S)))*180/Math.PI);
+    const Tp={x:T.x-dot3(T,S)*S.x,y:T.y-dot3(T,S)*S.y,z:T.z-dot3(T,S)*S.z};
+    r.tronco_flex=(dot3(Tp,F)>=0?1:-1)*ang3(Tp,UP);
+
+    let head=null;
+    if(ok(KP.earE)&&ok(KP.earD))head=mid3(P(KP.earE),P(KP.earD));
+    else if(ok(KP.earE))head=P(KP.earE);
+    else if(ok(KP.earD))head=P(KP.earD);
+    else if(ok(KP.nariz))head=P(KP.nariz);
+    if(head){
+      const H=v3(mS,head);
+      const Hp={x:H.x-dot3(H,Tn)*Tn.x,y:H.y-dot3(H,Tn)*Tn.y,z:H.z-dot3(H,Tn)*Tn.z};
+      r.cervical=(dot3(Hp,F)>=0?1:-1)*ang3(H,Tn);
+    }
+    [["E",KP.ombroE,KP.cotoveloE,-1],["D",KP.ombroD,KP.cotoveloD,1]].forEach(([L,iO,iC,sd])=>{
+      if(!(ok(iO)&&ok(iC)))return;
+      const A=v3(P(iO),P(iC));
+      const down={x:-Tn.x,y:-Tn.y,z:-Tn.z};
+      const elev=ang3(A,down);
+      const Ap={x:A.x-dot3(A,Tn)*Tn.x,y:A.y-dot3(A,Tn)*Tn.y,z:A.z-dot3(A,Tn)*Tn.z};
+      r["ombro"+L]=(dot3(Ap,F)>=0?1:-1)*elev;
+      r["ombro"+L+"_abd"]=Math.asin(clamp1(dot3(norm3(A),S)))*180/Math.PI*sd;
+    });
+    const Qv=v3(P(KP.quadrilE),P(KP.quadrilD));
+    const Sxz={x:S.x,y:0,z:S.z||0},Qxz={x:Qv.x,y:0,z:Qv.z||0};
+    if(mag3(Sxz)>1e-4&&mag3(Qxz)>1e-4)r.tronco_rot=+ang3(Sxz,Qxz).toFixed(1);
+  }
+  [["E",KP.cotoveloE,KP.punhoE,KP.indexE,KP.pinkyE],["D",KP.cotoveloD,KP.punhoD,KP.indexD,KP.pinkyD]].forEach(([L,iC,iP,iI,iK])=>{
+    if(!(ok(iC)&&ok(iP)))return;
+    const temI=ok(iI),temK=ok(iK);
+    if(!temI&&!temK)return;
+    const mao=temI&&temK?mid3(P(iI),P(iK)):(temI?P(iI):P(iK));
+    r["punho"+L+"_est"]=+ang3(v3(P(iC),P(iP)),v3(P(iP),mao)).toFixed(1);
+  });
+  /* Antebraço e perna: 2D puro no plano de captura, com os pontos do
+     detector de membros — imune à profundidade estimada. */
+  const P2=i=>({x:kp2[i].x,y:kp2[i].y,z:0});
+  [["E",KP.ombroE,KP.cotoveloE,KP.punhoE],["D",KP.ombroD,KP.cotoveloD,KP.punhoD]].forEach(([L,iO,iC,iP])=>{
+    if(ok(iO)&&ok(iC)&&ok(iP))
+      r["cotovelo"+L]=180-ang3(v3(P2(iC),P2(iO)),v3(P2(iC),P2(iP)));
+  });
+  [["E",KP.quadrilE,KP.joelhoE,KP.tornE],["D",KP.quadrilD,KP.joelhoD,KP.tornD]].forEach(([L,iQ,iJ,iT])=>{
+    if(ok(iQ)&&ok(iJ)&&ok(iT))
+      r["joelho"+L]=180-ang3(v3(P2(iJ),P2(iQ)),v3(P2(iJ),P2(iT)));
+  });
+  return r;
+}
+
+function indicePlano(kp,minConf){
+  const oE=kp[KP.ombroE],oD=kp[KP.ombroD],qE=kp[KP.quadrilE],qD=kp[KP.quadrilD];
+  if(!okP([oE,oD,qE,qD],minConf))return null;
+  const larg=Math.abs(oE.x-oD.x);
+  const tr=Math.hypot(mid(oE,oD).x-mid(qE,qD).x,mid(oE,oD).y-mid(qE,qD).y);
+  return tr>0?larg/tr:null;
+}
+
+/* ---------- sinal ---------- */
+function mediana3(arr){
+  return arr.map((v,i)=>{
+    if(v===null)return null;
+    const w=[arr[i-1],v,arr[i+1]].filter(x=>x!==null&&x!==undefined);
+    w.sort((a,b)=>a-b);return w[Math.floor(w.length/2)];
+  });
+}
+/* Bandas usam a MAGNITUDE de flexão. Extensão (sinal negativo) é
+   contabilizada à parte — os métodos a pontuam de forma própria. */
+function faixaDe(seg,a){
+  if(a===null||a===undefined)return 0;
+  /* Extensão (ângulo negativo) tem faixa própria e declarada (e1/e2). Os métodos
+     pontuam extensão: REBA tronco >20° = 3 e pescoço qualquer = 2; RULA pescoço
+     qualquer = 4; ISO 11226 tronco para trás sem apoio total = não recomendada.
+     e1/e2 nulos = extensão não pontua. */
+  if(seg.sinal&&a<0){
+    if(seg.e1===null||seg.e1===undefined)return 1;
+    const m=Math.abs(a);
+    if(m<seg.e1)return 1;
+    if(seg.e2===null||seg.e2===undefined||m<seg.e2)return 2;
+    return 3;
+  }
+  const v=seg.sinal?Math.max(0,a):Math.abs(a);
+  if(seg.tipo==="zona")return(v>=seg.l1&&v<=seg.l2)?1:2;
+  if(v<seg.l1)return 1;if(v<seg.l2)return 2;return 3;
+}
+function bandarComHisterese(seg,arr){
+  const raw=arr.map(a=>faixaDe(seg,a));const out=[];let atual=raw.find(f=>f>0)||0,pend=null,cont=0;
+  for(const f of raw){
+    if(f===0){out.push(0);continue;}
+    if(f===atual){pend=null;cont=0;out.push(atual);continue;}
+    if(f===pend){cont++;if(cont>=2){atual=f;pend=null;cont=0;}}else{pend=f;cont=1;}
+    out.push(atual);
+  }
+  return out;
+}
+/* Imobilidade real: corrida contínua em que a amplitude do ângulo fica abaixo de
+   IMOB_TOL_GRAUS, independentemente da faixa. É o que os métodos observacionais
+   chamam de postura estática (REBA/RULA: +1 acima de 1 min; ISO 11226: a partir
+   de 4 s). Diferente da permanência em faixa, que não implica imobilidade. */
+const IMOB_TOL_GRAUS=5;
+function corridasImoveis(arr,passo,tol){
+  const eps=[];let ini=-1,mn=0,mx=0;
+  const fecha=fim=>{if(ini>=0){eps.push((fim-ini)*passo);ini=-1;}};
+  arr.forEach((v,i)=>{
+    if(v===null||v===undefined){fecha(i);return;}
+    if(ini<0){ini=i;mn=v;mx=v;return;}
+    const nmn=Math.min(mn,v),nmx=Math.max(mx,v);
+    if(nmx-nmn>tol){fecha(i);ini=i;mn=v;mx=v;}else{mn=nmn;mx=nmx;}
+  });
+  fecha(arr.length);
+  return eps;
+}
+function corridas(bandas,passo,alvoMin){
+  const eps=[];let ini=-1;
+  bandas.forEach((b,i)=>{
+    if(b>=alvoMin&&ini<0)ini=i;
+    if((b<alvoMin||i===bandas.length-1)&&ini>=0){
+      const fim=(b>=alvoMin&&i===bandas.length-1)?i+1:i;
+      eps.push((fim-ini)*passo);ini=-1;
+    }
+  });
+  return eps;
+}
+
+/* ---------- vídeos ---------- */
+async function sha256(file){
+  try{const buf=await file.arrayBuffer();const h=await crypto.subtle.digest("SHA-256",buf);
+    return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("");}catch(e){return"indisponível";}
+}
+el("file").addEventListener("change",async e=>{
+  for(const f of e.target.files){
+    const ex=videos.find(x=>!x.url&&x.nome===f.name);
+    if(ex){
+      ex.file=f;ex.url=URL.createObjectURL(f);
+      sha256(f).then(h=>{
+        if(ex.hash&&ex.hash!==h&&ex.hash!=="indisponível")
+          el("status").textContent=`Atenção: o arquivo reanexado a "${ex.nome}" difere do original (hash não confere).`;
+        else ex.hash=h;
+      });
+      if(selId===ex.id)selecionar(ex.id);
+      continue;
+    }
+    const v={id:"v"+Date.now()+Math.random().toString(36).slice(2,6),file:f,nome:f.name,
+      url:URL.createObjectURL(f),dur:0,w:0,h:0,hash:"calculando…",
+      meta:{plano:"sagital",lado:"D",postura:"pe",blur:true,roi:null,rotulo:"",bloco:"inicio",hora:"",ciclos:null,representa:null,
+            tarefa:"",durReal:null,t0:0,t1:0,fps:4},
+      calib:null,analise:null,incluir:true};
+    videos.push(v);sha256(f).then(h=>{v.hash=h;});
+  }
+  e.target.value="";renderLista();
+  if(!selId&&videos.length)selecionar(videos[0].id);
+});
+function renderLista(){
+  el("vlist").innerHTML=videos.map(v=>{
+    let b='<span class="badge off">não analisado</span>';
+    if(v.analise)b=v.analise.status==="ok"?'<span class="badge ok">captura ok</span>'
+      :v.analise.status==="atencao"?'<span class="badge warn">atenção</span>':'<span class="badge bad">reprovado</span>';
+    return`<div class="vcard ${v.id===selId?"sel":""}" data-id="${v.id}">
+      <span class="nm">${v.meta.rotulo||v.nome}</span>
+      <span class="meta">${v.meta.plano==="frontal"?"frontal":"lado "+(v.meta.lado==="D"?"dir":"esq")} · ${v.meta.bloco}${v.meta.hora?" · "+v.meta.hora:""}</span>${b}
+    </div>`;}).join("");
+  document.querySelectorAll(".vcard").forEach(c=>c.addEventListener("click",()=>selecionar(c.dataset.id)));
+}
+function textoCapacidade(meta){
+  const podem=SEGMENTOS.filter(s=>mensuravel(s,meta).ok).map(s=>s.nome);
+  const nao=SEGMENTOS.filter(s=>!mensuravel(s,meta).ok).map(s=>s.nome);
+  return `<b>Este vídeo mede:</b> ${podem.join(", ")||"nada"}.<br><b>Não mede:</b> ${nao.join(", ")||"—"} — precisa do outro plano ou do outro lado.`;
+}
+function selecionar(id){
+  selId=id;const v=videos.find(x=>x.id===id);if(!v)return;
+  el("vform").style.opacity=1;el("vform").style.pointerEvents="auto";
+  if(v.url){
+    vid.src=v.url;
+    vid.onloadedmetadata=()=>{
+      v.dur=vid.duration;v.w=vid.videoWidth;v.h=vid.videoHeight;
+      overlay.width=v.w;overlay.height=v.h;work.width=v.w;work.height=v.h;
+      if(!v.meta.t1)v.meta.t1=+v.dur.toFixed(1);
+      el("mT1").value=v.meta.t1;el("hint").classList.add("hidden");renderLista();
+    };
+  }else{
+    vid.removeAttribute("src");vid.load();
+    el("hint").textContent="vídeo salvo sem o arquivo — reanexe o mesmo arquivo no campo abaixo para rever a imagem ou reanalisar";
+    el("hint").classList.remove("hidden");
+    if(v.w){overlay.width=v.w;overlay.height=v.h;work.width=v.w;work.height=v.h;}
+  }
+  el("mPlano").value=v.meta.plano;el("mLado").value=v.meta.lado;
+  el("mPostura").value=v.meta.postura||"pe";el("mBlur").checked=v.meta.blur!==false;
+  el("mRotulo").value=v.meta.rotulo;el("mBloco").value=v.meta.bloco;el("mHora").value=v.meta.hora;
+  el("mCiclos").value=v.meta.ciclos??"";el("mRepresenta").value=v.meta.representa??"";
+  el("mTarefa").value=v.meta.tarefa;el("mDurReal").value=v.meta.durReal??"";
+  el("mT0").value=v.meta.t0;el("mT1").value=v.meta.t1;el("mFps").value=v.meta.fps;
+  el("calibTxt").textContent=v.calib?`${v.calib.pxPerM.toFixed(1)} px/m`:"sem escala";
+  el("travaTxt").textContent=v.meta.roi?`travado no ponto (${v.meta.roi.x}, ${v.meta.roi.y})`:"sem trava — detector livre";
+  el("fLado").style.display=v.meta.plano==="frontal"?"none":"";
+  el("capacidade").innerHTML=textoCapacidade(v.meta);
+  el("status").textContent="Vídeo selecionado.";
+  el("vqa").innerHTML=v.analise?htmlQA(v):"";
+  renderLista();
+}
+["mPlano","mLado","mPostura","mRotulo","mBloco","mHora","mCiclos","mRepresenta","mTarefa","mDurReal","mT0","mT1","mFps"].forEach(id=>{
+  el(id).addEventListener("input",()=>{
+    const v=videos.find(x=>x.id===selId);if(!v)return;
+    v.meta.plano=el("mPlano").value;v.meta.lado=el("mLado").value;
+    v.meta.postura=el("mPostura").value;
+    v.meta.rotulo=el("mRotulo").value;v.meta.bloco=el("mBloco").value;v.meta.hora=el("mHora").value;
+    v.meta.ciclos=parseFloat(el("mCiclos").value)||null;
+    v.meta.representa=parseFloat(el("mRepresenta").value)||null;
+    v.meta.tarefa=el("mTarefa").value;v.meta.durReal=parseFloat(el("mDurReal").value)||null;
+    v.meta.t0=parseFloat(el("mT0").value)||0;v.meta.t1=parseFloat(el("mT1").value)||0;
+    v.meta.fps=parseInt(el("mFps").value);
+    el("fLado").style.display=v.meta.plano==="frontal"?"none":"";
+    el("capacidade").innerHTML=textoCapacidade(v.meta);
+    renderLista();
+    salvarDebounce();
+  });
+});
+el("mBlur").addEventListener("change",()=>{
+  const v=videos.find(x=>x.id===selId);if(v)v.meta.blur=el("mBlur").checked;
+});
+
+/* ---------- transporte ---------- */
+el("btnPlay").addEventListener("click",()=>{
+  if(!vid.src)return;
+  if(vid.paused)vid.play().catch(err=>{el("status").textContent="Navegador recusou reproduzir: "+(err.message||err)+". Use os botões de avanço.";});
+  else vid.pause();
+});
+vid.addEventListener("play",()=>{el("btnPlay").innerHTML="&#10074;&#10074; Pausar";});
+vid.addEventListener("pause",()=>{el("btnPlay").innerHTML="&#9654; Play";});
+const attTempo=()=>{el("tempoTxt").textContent=(vid.currentTime||0).toFixed(1)+" s";};
+vid.addEventListener("timeupdate",attTempo);vid.addEventListener("seeked",attTempo);
+el("btnJ0").addEventListener("click",()=>{if(vid.src){vid.pause();vid.currentTime=0;}});
+document.querySelectorAll("[data-j]").forEach(b=>b.addEventListener("click",()=>{
+  if(!vid.src)return;vid.pause();
+  vid.currentTime=Math.max(0,Math.min(vid.duration||0,(vid.currentTime||0)+parseFloat(b.dataset.j)));
+}));
+
+/* ---------- calibração (conferência interna) ---------- */
+el("btnCalib").addEventListener("click",()=>{
+  if(!videos.find(x=>x.id===selId))return;
+  vid.pause();calibrando=true;calibPts=[];overlay.style.pointerEvents="auto";
+  el("calibTxt").textContent="clique nos dois pontos de medida conhecida";
+});
+el("btnTrava").addEventListener("click",()=>{
+  if(!videos.find(x=>x.id===selId))return;
+  vid.pause();travando=true;calibrando=false;overlay.style.pointerEvents="auto";
+  el("travaTxt").textContent="clique no trabalhador que será medido";
+});
+el("btnLimparTrava").addEventListener("click",()=>{
+  const v=videos.find(x=>x.id===selId);if(!v)return;
+  travando=false;overlay.style.pointerEvents="none";
+  v.meta.roi=null;el("travaTxt").textContent="sem trava — detector livre";salvarDebounce();
+});
+el("btnLimparCalib").addEventListener("click",()=>{
+  const v=videos.find(x=>x.id===selId);if(!v)return;
+  calibrando=false;overlay.style.pointerEvents="none";octx.clearRect(0,0,overlay.width,overlay.height);
+  v.calib=null;el("calibTxt").textContent="sem escala";
+  if(v.analise){avaliarQualidade(v);el("vqa").innerHTML=htmlQA(v);renderLista();}
+});
+overlay.parentElement.addEventListener("click",e=>{
+  if(!calibrando&&!travando)return;
+  const v=videos.find(x=>x.id===selId);if(!v)return;
+  const r=overlay.getBoundingClientRect(),sc=Math.min(r.width/v.w,r.height/v.h);
+  const ox=(r.width-v.w*sc)/2,oy=(r.height-v.h*sc)/2;
+  const px=(e.clientX-r.left-ox)/sc,py=(e.clientY-r.top-oy)/sc;
+  if(px<0||py<0||px>v.w||py>v.h)return;
+  if(travando){
+    travando=false;overlay.style.pointerEvents="none";
+    v.meta.roi={x:Math.round(px),y:Math.round(py)};
+    el("travaTxt").textContent=`travado no ponto (${Math.round(px)}, ${Math.round(py)})`;
+    octx.strokeStyle="#C9A84C";octx.lineWidth=3;
+    octx.beginPath();octx.arc(px,py,18,0,7);octx.stroke();
+    setTimeout(()=>octx.clearRect(0,0,overlay.width,overlay.height),1000);
+    salvarDebounce();return;
+  }
+  calibPts.push({x:px,y:py});
+  octx.fillStyle="#C9A84C";octx.beginPath();octx.arc(px,py,6,0,7);octx.fill();
+  if(calibPts.length===2){
+    calibrando=false;overlay.style.pointerEvents="none";
+    octx.strokeStyle="#C9A84C";octx.lineWidth=3;
+    octx.beginPath();octx.moveTo(calibPts[0].x,calibPts[0].y);octx.lineTo(calibPts[1].x,calibPts[1].y);octx.stroke();
+    const d=Math.hypot(calibPts[1].x-calibPts[0].x,calibPts[1].y-calibPts[0].y);
+    const resp=prompt(`Distância real entre os dois pontos, EM METROS.\nEx.: ombro→cotovelo medido com trena = 0.32\n(marcado na imagem: ${d.toFixed(0)} px)`,"0.32");
+    const m=parseFloat((resp||"").replace(",","."));
+    if(m>0){v.calib={pxPerM:d/m,refM:m};el("calibTxt").textContent=`${(d/m).toFixed(1)} px/m`;}
+    else el("calibTxt").textContent="calibração cancelada";
+    if(v.analise){avaliarQualidade(v);el("vqa").innerHTML=htmlQA(v);renderLista();}
+    setTimeout(()=>octx.clearRect(0,0,overlay.width,overlay.height),1200);
+  }
+});
+
+/* ---------- trava no trabalhador (rastreador de região) ---------- */
+const cropC=document.createElement("canvas"),cropX=cropC.getContext("2d",{willReadFrequently:true});
+const CROP_W=512,CROP_H=768; /* dimensão fixa do recorte — evita reconstrução de texturas na GPU */
+function centrarRastreador(rt,cx,cy,w,h,v){
+  rt.w=Math.min(v.w,Math.max(60,w));rt.h=Math.min(v.h,Math.max(60,h));
+  rt.x=Math.max(0,Math.min(v.w-rt.w,cx-rt.w/2));
+  rt.y=Math.max(0,Math.min(v.h-rt.h,cy-rt.h/2));
+}
+function criarRastreador(v){
+  if(!v.meta.roi)return null;
+  const rt={x:0,y:0,w:0,h:0};
+  centrarRastreador(rt,v.meta.roi.x,v.meta.roi.y,Math.max(v.w*0.35,v.h*0.6),v.h*0.85,v);
+  return rt;
+}
+function atualizarRastreador(rt,kp,v){
+  const pts=[];PONTOS_DESENHO.forEach(i=>{const q=kp[i];if(q&&q.score>=0.25)pts.push(q);});
+  if(pts.length<4){crescerRastreador(rt,v);return;}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  pts.forEach(q=>{if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y;});
+  centrarRastreador(rt,(x0+x1)/2,(y0+y1)/2,
+    Math.max((x1-x0)*1.7+40,v.w*0.25),Math.max((y1-y0)*1.5+40,v.h*0.4),v);
+}
+function crescerRastreador(rt,v){
+  centrarRastreador(rt,rt.x+rt.w/2,rt.y+rt.h/2,rt.w*1.25,rt.h*1.25,v);
+}
+
+/* ---------- detector ---------- */
+async function carregarDetector(){
+  if(detector&&detMove)return detector;
+  el("status").textContent="Carregando os dois modelos (3D + membros) — a primeira vez pode levar até 1 minuto…";
+  try{await tf.setBackend("webgl");await tf.ready();}catch(e){await tf.setBackend("cpu");await tf.ready();}
+  detector=await poseDetection.createDetector(poseDetection.SupportedModels.BlazePose,
+    {runtime:"tfjs",modelType:"full",enableSmoothing:false});
+  detMove=await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet,
+    {modelType:poseDetection.movenet.modelType.SINGLEPOSE_THUNDER});
+  return detector;
+}
+function irPara(t){return new Promise(res=>{
+  if(Math.abs(vid.currentTime-t)<0.02&&vid.readyState>=2)return res(true);
+  let done=false;
+  const fim=ok=>{if(done)return;done=true;vid.removeEventListener("seeked",okFn);res(ok);};
+  const okFn=()=>fim(true);
+  vid.addEventListener("seeked",okFn);
+  setTimeout(()=>fim(false),1500);
+  try{vid.currentTime=t;}catch(e){fim(false);}
+});}
+const comTempo=(pr,ms)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r(null),ms))]);
+
+function desenhar(kp,minConf,ang,meta){
+  octx.clearRect(0,0,overlay.width,overlay.height);
+  const CORB={0:"#6F8093",1:"#3FA34D",2:"#E0A32E",3:"#C4453A"};
+  const LIGS=[
+    [KP.ombroE,KP.ombroD,"tronco_flex"],[KP.ombroE,KP.quadrilE,"tronco_flex"],
+    [KP.ombroD,KP.quadrilD,"tronco_flex"],[KP.quadrilE,KP.quadrilD,"tronco_flex"],
+    [KP.earE,KP.ombroE,"cervical"],[KP.earD,KP.ombroD,"cervical"],
+    [KP.ombroE,KP.cotoveloE,"ombroE"],[KP.ombroD,KP.cotoveloD,"ombroD"],
+    [KP.cotoveloE,KP.punhoE,"cotoveloE"],[KP.cotoveloD,KP.punhoD,"cotoveloD"],
+    [KP.quadrilE,KP.joelhoE,"joelhoE"],[KP.quadrilD,KP.joelhoD,"joelhoD"],
+    [KP.joelhoE,KP.tornE,"joelhoE"],[KP.joelhoD,KP.tornD,"joelhoD"]
+  ];
+  octx.lineWidth=Math.max(2.5,overlay.width/340);octx.lineCap="round";
+  LIGS.forEach(([a,b,id])=>{
+    const p=kp[a],q=kp[b];
+    if(!p||!q||p.score<minConf||q.score<minConf)return;
+    const seg=SEGMAP[id];
+    const vale=meta?mensuravel(seg,meta).ok:true;
+    if(!vale){octx.setLineDash([6,6]);octx.strokeStyle="#5E6B78";}
+    else{octx.setLineDash([]);octx.strokeStyle=ang?CORB[faixaDe(seg,ang[id]===undefined?null:ang[id])]:"#C9A84C";}
+    octx.beginPath();octx.moveTo(p.x,p.y);octx.lineTo(q.x,q.y);octx.stroke();
+  });
+  octx.setLineDash([]);octx.fillStyle="#F2F1EC";
+  kp.forEach((p,i)=>{if(PONTOS_DESENHO.has(i)&&p.score>=minConf){
+    octx.beginPath();octx.arc(p.x,p.y,Math.max(3,overlay.width/300),0,7);octx.fill();}});
+  if(ang){
+    const fs=Math.max(14,Math.round(overlay.width/55));
+    const L=meta&&meta.lado==="E"?"E":"D";
+    const fmt=(n,a)=>`${n} ${a===null||a===undefined?"–":(a<0?"ext "+Math.round(-a):Math.round(a))+"°"}`;
+    const L1=[fmt("Tronco",ang.tronco_flex),fmt("Pesc",ang.cervical),fmt("Lat",ang.tronco_lat)].join("  ");
+    const L2=[fmt("Braço",ang["ombro"+L]),fmt("Abd",ang["ombro"+L+"_abd"]),
+              fmt("Anteb",ang["cotovelo"+L]),fmt("Pun",ang["punho"+L+"_est"]),fmt("Perna",ang["joelho"+L])].join("  ");
+    octx.font=`${fs}px ui-monospace,monospace`;
+    const w=Math.max(octx.measureText(L1).width,octx.measureText(L2).width)+20;
+    octx.fillStyle="rgba(13,27,42,.78)";octx.fillRect(8,8,w,fs*2.9);
+    octx.fillStyle="#C9A84C";octx.fillText(L1,18,8+fs*1.15);octx.fillText(L2,18,8+fs*2.4);
+  }
+}
+
+/* ---------- análise ---------- */
+el("stopA").addEventListener("click",()=>{abortar=true;});
+el("run").addEventListener("click",async()=>{
+  const v=videos.find(x=>x.id===selId);if(!v)return;
+  if(!v.url){el("status").textContent="Este vídeo foi restaurado sem o arquivo. Reanexe o mesmo arquivo no campo de adicionar para reanalisar — os resultados já salvos continuam valendo.";return;}
+  /* relê a ficha VISÍVEL no clique — o que está na tela é o que vale */
+  const num=x=>{const n=parseFloat(String(x).trim().replace(",","."));return isFinite(n)?n:null;};
+  v.meta.plano=el("mPlano").value;v.meta.lado=el("mLado").value;v.meta.postura=el("mPostura").value;
+  v.meta.rotulo=el("mRotulo").value;v.meta.bloco=el("mBloco").value;v.meta.hora=el("mHora").value;
+  v.meta.ciclos=num(el("mCiclos").value);
+  v.meta.representa=num(el("mRepresenta").value);
+  v.meta.tarefa=el("mTarefa").value;v.meta.durReal=num(el("mDurReal").value);
+  v.meta.t0=num(el("mT0").value)||0;v.meta.t1=num(el("mT1").value)||0;
+  v.meta.fps=parseInt(el("mFps").value)||4;
+  const minConf=parseFloat(el("conf").value),modo=el("modo").value;
+  const fps=v.meta.fps;let t0=v.meta.t0,t1=v.meta.t1;
+  const durV=(v.dur&&isFinite(v.dur)&&v.dur>0)?+v.dur.toFixed(1):(isFinite(vid.duration)&&vid.duration>0?+vid.duration.toFixed(1):0);
+  if(durV>0&&(!(t1>t0)||t1>durV+0.2)){t1=durV;v.meta.t1=t1;el("mT1").value=t1;}
+  if(!(t1>t0)){el("status").textContent="Fim precisa ser maior que o início.";return;}
+  if(durV>0&&t1<durV-1){
+    if(!confirm(`ATENÇÃO: o campo Fim está em ${t1} s, mas o vídeo tem ${durV} s.\n\nOK = analisar SÓ o trecho ${t0}–${t1} s (parcial)\nCancelar = analisar o vídeo INTEIRO (0–${durV} s)`)){
+      t0=0;t1=durV;v.meta.t0=0;v.meta.t1=t1;el("mT0").value=0;el("mT1").value=t1;
+    }
+  }
+  if(modo==="ciclico"&&!(v.meta.ciclos>0)){el("status").textContent="Informe quantos ciclos completos este vídeo contém.";return;}
+  if(modo==="continuo"&&!(v.meta.representa>0)){el("status").textContent=`Informe quantos minutos do dia este vídeo representa — na ficha do vídeo selecionado ("${v.meta.rotulo||v.nome}"). Digite só o número (ex.: 410) e confira se o card com borda dourada é este vídeo mesmo.`;return;}
+  if(modo==="tarefas"&&!v.meta.tarefa){el("status").textContent="Informe o nome da tarefa.";return;}
+
+  abortar=false;el("run").disabled=true;el("stopA").classList.remove("hidden");
+  try{await carregarDetector();}catch(e){
+    el("status").textContent="Não foi possível carregar o modelo. A primeira execução exige internet.";
+    el("run").disabled=false;el("stopA").classList.add("hidden");return;}
+
+  const passo=1/fps,total=Math.max(1,Math.floor((t1-t0)/passo));
+  const serie=[],bracosPx=[];let n=0;
+  let falhasSeek=0,travouDecoder=false,infFalhas=0,tUlt=0,msQuadro=0;
+  const rt=criarRastreador(v);
+  vid.pause();
+  try{
+    for(let t=t0;t<=t1&&!abortar;t+=passo){
+      const okSeek=await irPara(t);
+      if(!okSeek){falhasSeek++;if(falhasSeek>=5){travouDecoder=true;break;}}
+      else falhasSeek=0;
+      wctx.drawImage(vid,0,0,work.width,work.height);
+      let pB=[],pM=[],rB=null,rM=null;
+      let alvo=work,escCrop=1,offX=0,offY=0;
+      if(rt){
+        if(cropC.width!==CROP_W)cropC.width=CROP_W;
+        if(cropC.height!==CROP_H)cropC.height=CROP_H;
+        escCrop=Math.min(CROP_W/rt.w,CROP_H/rt.h);
+        offX=(CROP_W-rt.w*escCrop)/2;offY=(CROP_H-rt.h*escCrop)/2;
+        cropX.fillStyle="#000";cropX.fillRect(0,0,CROP_W,CROP_H);
+        cropX.drawImage(vid,rt.x,rt.y,rt.w,rt.h,offX,offY,rt.w*escCrop,rt.h*escCrop);
+        alvo=cropC;
+      }
+      try{rB=await comTempo(detector.estimatePoses(alvo,{maxPoses:1,flipHorizontal:false}),8000);}catch(e){rB=[];}
+      try{rM=await comTempo(detMove.estimatePoses(alvo,{maxPoses:1,flipHorizontal:false}),8000);}catch(e){rM=[];}
+      if(rB===null||rM===null){infFalhas++;if(infFalhas>=3){travouDecoder=true;break;}}
+      else infFalhas=0;
+      pB=rB||[];pM=rM||[];
+      if(rt){const mapear=q=>{q.x=(q.x-offX)/escCrop+rt.x;q.y=(q.y-offY)/escCrop+rt.y;};
+        if(pB.length)pB[0].keypoints.forEach(mapear);
+        if(pM.length)pM[0].keypoints.forEach(mapear);}
+      if(pB.length){
+        const kp=fundir(pB[0].keypoints,pM.length?pM[0].keypoints:null);
+        if(rt&&n%4===0)atualizarRastreador(rt,kp,v);
+        const ang=angulosDoQuadro(kp,pB[0].keypoints3D,minConf);
+        desenhar(kp,minConf,ang,v.meta);
+        if(rt){octx.save();octx.setLineDash([8,6]);octx.strokeStyle="rgba(201,168,76,.65)";
+          octx.lineWidth=2;octx.strokeRect(rt.x,rt.y,rt.w,rt.h);octx.restore();}
+        serie.push({t:+t.toFixed(3),ang,plano:indicePlano(kp,minConf),detectado:true,
+          scoreMedio:kp.reduce((s,p)=>s+p.score,0)/kp.length});
+        [[KP.ombroE,KP.cotoveloE],[KP.ombroD,KP.cotoveloD]].forEach(([a,b])=>{
+          if(kp[a].score>=minConf&&kp[b].score>=minConf)bracosPx.push(Math.hypot(kp[a].x-kp[b].x,kp[a].y-kp[b].y));});
+      }else{
+        if(rt)crescerRastreador(rt,v);
+        octx.clearRect(0,0,overlay.width,overlay.height);
+        serie.push({t:+t.toFixed(3),ang:{},plano:null,detectado:false,scoreMedio:0});
+      }
+      n++;el("bar").style.width=(100*n/total)+"%";
+      const agora=performance.now();
+      if(tUlt)msQuadro=msQuadro?0.9*msQuadro+0.1*(agora-tUlt):(agora-tUlt);
+      tUlt=agora;
+      el("status").textContent=`Analisando ${v.meta.rotulo||v.nome} · ${n}/${total}${msQuadro?` · ${msQuadro.toFixed(0)} ms/quadro`:""}`;
+      if(n%300===0)await new Promise(r=>setTimeout(r,60));
+    }
+  }catch(err){
+    el("status").textContent="Erro durante a análise: "+(err&&err.message?err.message:err);
+    el("stopA").classList.add("hidden");el("run").disabled=false;return;
+  }
+  el("stopA").classList.add("hidden");el("run").disabled=false;
+
+  const porSeg={};
+  SEGMENTOS.forEach(s=>{
+    const vale=mensuravel(s,v.meta);
+    const bruto=serie.map(q=>{const a=q.ang[s.id];return a===undefined?null:a;});
+    const filt=mediana3(bruto);
+    /* inversões de direção com amplitude ≥5° e velocidade angular entre amostras */
+    let movs=0,lastExt=null,dirM=0,prevV=null;const vels=[];
+    filt.forEach(vv=>{
+      if(vv===null){prevV=null;return;}
+      if(prevV!==null)vels.push(Math.abs(vv-prevV)/passo);
+      if(lastExt===null)lastExt=vv;
+      else{
+        const d=vv-lastExt;
+        if(dirM===0){if(Math.abs(d)>=5){dirM=Math.sign(d);lastExt=vv;}}
+        else if(Math.sign(d)===dirM){lastExt=vv;}
+        else if(Math.abs(d)>=5){movs++;dirM=Math.sign(d);lastExt=vv;}
+      }
+      prevV=vv;
+    });
+    const durMinSeg=(serie.length*passo)/60;
+    const velMedia=vels.length?+(vels.reduce((a,b)=>a+b,0)/vels.length).toFixed(1):null;
+    vels.sort((a,b)=>a-b);
+    const velP95=vels.length?+vels[Math.floor(.95*(vels.length-1))].toFixed(1):null;
+    const bandas=bandarComHisterese(s,filt);
+    const cont={0:0,1:0,2:0,3:0};bandas.forEach(b=>cont[b]++);
+    const vals=filt.filter(x=>x!==null);
+    const flex=vals.filter(x=>!s.sinal||x>=0).map(x=>Math.abs(x)).sort((a,b)=>a-b);
+    const ext=s.sinal?vals.filter(x=>x<0):[];
+    const eps=corridas(bandas,passo,s.tipo==="zona"?2:3).filter(d=>d>=4);
+    const imob=corridasImoveis(filt,passo,IMOB_TOL_GRAUS).filter(d=>d>=4);
+    /* Grandezas dominadas pelo eixo de profundidade são estimativas informativas:
+       não geram contagem de movimento nem velocidade angular. */
+    const informativo=(s.id==="tronco_lat");
+    porSeg[s.id]={
+      mensuravel:vale.ok,motivoExclusao:vale.motivo,
+      validas:cont[1]+cont[2]+cont[3],
+      f1s:+(cont[1]*passo).toFixed(1),f2s:+(cont[2]*passo).toFixed(1),f3s:+(cont[3]*passo).toFixed(1),
+      extensao_s:+(ext.length*passo).toFixed(1),
+      ext_media:ext.length?+(ext.reduce((a,b)=>a+Math.abs(b),0)/ext.length).toFixed(1):null,
+      ext_max:ext.length?+Math.max(...ext.map(x=>Math.abs(x))).toFixed(1):null,
+      media:flex.length?+(flex.reduce((a,b)=>a+b,0)/flex.length).toFixed(1):null,
+      max:flex.length?+flex[flex.length-1].toFixed(1):null,
+      p95:flex.length?+flex[Math.floor(.95*(flex.length-1))].toFixed(1):null,
+      epis4s:eps.length,episMax:eps.length?+Math.max(...eps).toFixed(1):0,
+      imob4s:imob.length,imobMax:imob.length?+Math.max(...imob).toFixed(1):0,
+      zona_abaixo_s:s.tipo==="zona"?+(vals.filter(x=>Math.abs(x)<s.l1).length*passo).toFixed(1):null,
+      zona_acima_s:s.tipo==="zona"?+(vals.filter(x=>Math.abs(x)>s.l2).length*passo).toFixed(1):null,
+      mov_min:(informativo||!(durMinSeg>0))?null:+(movs/durMinSeg).toFixed(1),
+      vel_media:informativo?null:velMedia,vel_p95:informativo?null:velP95
+    };
+  });
+
+  const abd={};
+  ["E","D"].forEach(L=>{
+    const okSeg=mensuravel(SEGMAP["ombro"+L],v.meta).ok;
+    const arr=serie.map(q=>q.ang["ombro"+L+"_abd"]).filter(x=>x!==null&&x!==undefined)
+      .map(x=>Math.max(0,x)).sort((a,b)=>a-b);
+    abd[L]=(okSeg&&arr.length)?{n:arr.length,
+      media:+(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1),
+      p95:+arr[Math.floor(.95*(arr.length-1))].toFixed(1),
+      max:+arr[arr.length-1].toFixed(1)}:{n:0,media:null,p95:null,max:null};
+  });
+
+  const extras={};
+  ["E","D"].forEach(L=>{
+    const okSeg=mensuravel(SEGMAP["cotovelo"+L],v.meta).ok;
+    const arr=serie.map(q=>q.ang["punho"+L+"_est"]).filter(x=>x!==null&&x!==undefined).sort((a,b)=>a-b);
+    extras["punho"+L]=(okSeg&&arr.length)?{n:arr.length,
+      media:+(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1),
+      p95:+arr[Math.floor(.95*(arr.length-1))].toFixed(1),
+      max:+arr[arr.length-1].toFixed(1)}:{n:0,media:null,p95:null,max:null};
+  });
+  {const arr=serie.map(q=>q.ang.tronco_rot).filter(x=>x!==null&&x!==undefined).sort((a,b)=>a-b);
+   extras.troncoRot=arr.length?{n:arr.length,
+     media:+(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1),
+     p95:+arr[Math.floor(.95*(arr.length-1))].toFixed(1),
+     max:+arr[arr.length-1].toFixed(1)}:{n:0,media:null,p95:null,max:null};}
+
+  const det=serie.filter(q=>q.detectado).length,detPct=100*det/serie.length;
+  const planos=serie.map(q=>q.plano).filter(x=>x!==null);
+  const planoMed=planos.length?planos.reduce((a,b)=>a+b,0)/planos.length:null;
+  const confMed=100*serie.reduce((a,q)=>a+q.scoreMedio,0)/serie.length;
+  const medidos=SEGMENTOS.filter(s=>porSeg[s.id].mensuravel);
+  const semLeit=medidos.length?100*medidos.reduce((a,s)=>a+(serie.length-porSeg[s.id].validas),0)/(medidos.length*serie.length):0;
+  let bracoPxMed=null;
+  if(bracosPx.length){bracosPx.sort((a,b)=>a-b);bracoPxMed=bracosPx[Math.floor(bracosPx.length/2)];}
+
+  v.analise={passo,n:serie.length,serie,porSeg,abd,extras,bracoPxMed,
+    qual:{detPct:+detPct.toFixed(0),confMed:+confMed.toFixed(0),
+      planoMed:planoMed===null?null:+planoMed.toFixed(2),
+      planoTxt:planoMed===null?"—":(planoMed<0.28?"sagital":planoMed>0.55?"frontal":"oblíquo"),
+      semLeituraPct:+semLeit.toFixed(0),escala:null},
+    status:"ok",motivos:[]};
+  avaliarQualidade(v);
+  if(travouDecoder){
+    v.analise.status=v.analise.status==="reprovado"?"reprovado":"atencao";
+    v.analise.motivos.push(`o navegador parou de responder (decodificador de vídeo ou GPU) em t≈${(serie.length?serie[serie.length-1].t:t0).toFixed(0)} s — resultado PARCIAL até esse instante, salvo na sessão. Recarregue a página, retome a avaliação, reanexe o vídeo e reanalise; se repetir, feche outras abas, reduza para 2 amostras/s ou analise em trechos menores (dois cards do mesmo arquivo com Início/Fim divididos).`);
+  }
+  const cobertura=serie.length?+(serie[serie.length-1].t-t0).toFixed(1):0;
+  const alvoCob=+(t1-t0).toFixed(1);
+  if(!abortar&&!travouDecoder&&cobertura<alvoCob-2*passo){
+    if(v.analise.status==="ok")v.analise.status="atencao";
+    v.analise.motivos.push(`a análise cobriu apenas ${cobertura} s dos ${alvoCob} s do trecho definido — reanalise; se repetir, reduza para 2 amostras/s ou divida o trecho em dois cards.`);
+  }
+  el("status").textContent="Capturando fotos-evidência dos picos…";
+  v.analise.fotos=travouDecoder?[]:await capturarFotos(v,minConf);
+  v.analise.eventos=detectarEventos(v);
+  el("status").textContent=travouDecoder
+    ?"Análise PARCIAL — o vídeo travou no navegador; veja o aviso no painel do vídeo. O que foi medido está salvo."
+    :(abortar?"Interrompido.":`Análise concluída (cobriu ${cobertura} de ${alvoCob} s)`+(v.analise.fotos.length?` · ${v.analise.fotos.length} foto(s) de evidência capturada(s)`:".")+" · avaliação salva");
+  salvarSessao();
+  el("vqa").innerHTML=htmlQA(v);renderLista();renderFreq();
+});
+
+/* ---------- fotos-evidência ---------- */
+async function capturarFotos(v,minConf){
+  try{
+    const cand=SEGMENTOS.filter(s=>v.analise.porSeg[s.id].mensuravel)
+      .map(s=>({s,d:v.analise.porSeg[s.id]}))
+      .filter(x=>x.d.f3s>0||x.d.f2s>0)
+      .sort((a,b)=>(b.d.f3s-a.d.f3s)||(b.d.f2s-a.d.f2s)).slice(0,3);
+    const fotos=[];
+    for(const c of cand){
+      if(c.d.media===null||c.d.media===undefined)continue;
+      const raw=v.analise.serie.map(q=>{const a=q.ang[c.s.id];return a===undefined?null:a;});
+      const filt=mediana3(raw);
+      let best=null;
+      filt.forEach((a,i)=>{
+        if(a===null)return;
+        const val=c.s.sinal?Math.max(0,a):Math.abs(a);
+        const dist=Math.abs(val-c.d.media);
+        if(!best||dist<best.dist)best={t:v.analise.serie[i].t,dist,a,media:c.d.media};
+      });
+      if(!best)continue;
+      await irPara(best.t);
+      wctx.drawImage(vid,0,0,work.width,work.height);
+      let pB=[],pM=[];
+      const rt2=criarRastreador(v);let alvo2=work,esc2=1,ofX2=0,ofY2=0;
+      if(rt2){
+        if(cropC.width!==CROP_W)cropC.width=CROP_W;
+        if(cropC.height!==CROP_H)cropC.height=CROP_H;
+        esc2=Math.min(CROP_W/rt2.w,CROP_H/rt2.h);
+        ofX2=(CROP_W-rt2.w*esc2)/2;ofY2=(CROP_H-rt2.h*esc2)/2;
+        cropX.fillStyle="#000";cropX.fillRect(0,0,CROP_W,CROP_H);
+        cropX.drawImage(vid,rt2.x,rt2.y,rt2.w,rt2.h,ofX2,ofY2,rt2.w*esc2,rt2.h*esc2);
+        alvo2=cropC;
+      }
+      try{pB=(await comTempo(detector.estimatePoses(alvo2,{maxPoses:1,flipHorizontal:false}),8000))||[];}catch(e){}
+      try{pM=(await comTempo(detMove.estimatePoses(alvo2,{maxPoses:1,flipHorizontal:false}),8000))||[];}catch(e){}
+      if(rt2){const map2=q=>{q.x=(q.x-ofX2)/esc2+rt2.x;q.y=(q.y-ofY2)/esc2+rt2.y;};
+        if(pB.length)pB[0].keypoints.forEach(map2);
+        if(pM.length)pM[0].keypoints.forEach(map2);}
+      if(!pB.length)continue;
+      const kpF=fundir(pB[0].keypoints,pM.length?pM[0].keypoints:null);
+      const f=montarFoto(v,c.s,best,kpF,minConf,pB[0].keypoints3D);
+      if(f)fotos.push(f);
+    }
+    return fotos;
+  }catch(e){return[];}
+}
+function montarFoto(v,seg,best,kp,minConf,kp3){
+  try{
+    const scale=Math.min(1,900/v.w);
+    const c=document.createElement("canvas");
+    c.width=Math.round(v.w*scale);c.height=Math.round(v.h*scale)+34;
+    const x=c.getContext("2d");
+    x.drawImage(work,0,0,v.w,v.h,0,0,c.width,c.height-34);
+    if(v.meta.blur!==false){
+      const pts=[kp[KP.nariz],kp[KP.earE],kp[KP.earD]].filter(p=>p&&p.score>=0.2);
+      if(pts.length){
+        const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length*scale;
+        const cy=pts.reduce((a,p)=>a+p.y,0)/pts.length*scale;
+        const base=(kp[KP.earE]&&kp[KP.earD]&&kp[KP.earE].score>=0.2&&kp[KP.earD].score>=0.2)
+          ?Math.hypot(kp[KP.earE].x-kp[KP.earD].x,kp[KP.earE].y-kp[KP.earD].y):v.w*0.06;
+        const r=Math.max(24*scale,base*scale*1.5);
+        const tiny=document.createElement("canvas");
+        tiny.width=Math.max(2,Math.round(r/4));tiny.height=tiny.width;
+        const tx=tiny.getContext("2d");
+        tx.drawImage(c,cx-r,cy-r,2*r,2*r,0,0,tiny.width,tiny.height);
+        x.imageSmoothingEnabled=false;
+        x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();
+        x.drawImage(tiny,0,0,tiny.width,tiny.height,cx-r,cy-r,2*r,2*r);x.restore();
+        x.imageSmoothingEnabled=true;
+      }
+    }
+    const CORB={0:"#6F8093",1:"#3FA34D",2:"#E0A32E",3:"#C4453A"};
+    const ang=angulosDoQuadro(kp,kp3||null,minConf);
+    const LIGS=[
+      [KP.ombroE,KP.ombroD,"tronco_flex"],[KP.ombroE,KP.quadrilE,"tronco_flex"],
+      [KP.ombroD,KP.quadrilD,"tronco_flex"],[KP.quadrilE,KP.quadrilD,"tronco_flex"],
+      [KP.earE,KP.ombroE,"cervical"],[KP.earD,KP.ombroD,"cervical"],
+      [KP.ombroE,KP.cotoveloE,"ombroE"],[KP.ombroD,KP.cotoveloD,"ombroD"],
+      [KP.cotoveloE,KP.punhoE,"cotoveloE"],[KP.cotoveloD,KP.punhoD,"cotoveloD"],
+      [KP.quadrilE,KP.joelhoE,"joelhoE"],[KP.quadrilD,KP.joelhoD,"joelhoD"],
+      [KP.joelhoE,KP.tornE,"joelhoE"],[KP.joelhoD,KP.tornD,"joelhoD"]];
+    x.lineWidth=Math.max(2,c.width/380);x.lineCap="round";
+    LIGS.forEach(([a,b,id])=>{
+      const p=kp[a],q=kp[b];if(!p||!q||p.score<minConf||q.score<minConf)return;
+      const sg=SEGMAP[id],vale=mensuravel(sg,v.meta).ok;
+      if(!vale){x.setLineDash([5,5]);x.strokeStyle="#5E6B78";}
+      else{x.setLineDash([]);x.strokeStyle=CORB[faixaDe(sg,ang[id]===undefined?null:ang[id])];}
+      x.beginPath();x.moveTo(p.x*scale,p.y*scale);x.lineTo(q.x*scale,q.y*scale);x.stroke();
+    });
+    x.setLineDash([]);
+    x.fillStyle="#0D1B2A";x.fillRect(0,c.height-34,c.width,34);
+    x.fillStyle="#C9A84C";x.font="600 14px Arial";
+    x.fillText(`${seg.nome} · postura típica ${best.a<0?"extensão "+Math.round(-best.a):Math.round(best.a)}° (média do período ${Math.round(best.media)}°) · t=${best.t.toFixed(1)} s`,10,c.height-12);
+    return{seg:seg.id,nome:seg.nome,tipo:"tipica",t:best.t,angulo:+best.a.toFixed(1),media:best.media,dataUrl:c.toDataURL("image/jpeg",0.72)};
+  }catch(e){return null;}
+}
+
+function avaliarQualidade(v){
+  const q=v.analise.qual;
+  let escala=null;
+  if(v.calib&&v.analise.bracoPxMed){
+    const bracoM=v.analise.bracoPxMed/v.calib.pxPerM;
+    escala={bracoM:+bracoM.toFixed(2),plausivel:bracoM>=0.18&&bracoM<=0.50};
+  }
+  q.escala=escala;
+  const motivos=[];let status="ok";
+  if(q.detPct<70){status="reprovado";motivos.push("detecção abaixo de 70% dos quadros");}
+  if(q.semLeituraPct>40){status="reprovado";motivos.push("mais de 40% das leituras vazias nos segmentos mensuráveis");}
+  if(status!=="reprovado"){
+    if(q.detPct<85){status="atencao";motivos.push("detecção intermitente (70–85%)");}
+    if(q.semLeituraPct>25){status="atencao";motivos.push("25–40% de leituras vazias");}
+  }
+  /* coerência entre o plano declarado e o observado — avisa, não reprova */
+  const decl=v.meta.plano,obs=q.planoTxt;
+  if(obs!=="—"&&obs!=="oblíquo"&&obs!==decl){
+    if(status==="ok")status="atencao";
+    motivos.push(`você declarou filmagem ${decl}, mas a imagem parece ${obs} — confira o campo de plano, pois ele decide o que este vídeo mede`);
+  }else if(obs==="oblíquo"){
+    if(status==="ok")status="atencao";
+    motivos.push("captura oblíqua — ângulos 2D subestimados; refilme perpendicular ao movimento");
+  }
+  if(escala&&!escala.plausivel)
+    motivos.push(`conferência de escala não passou: com a régua informada o braço mediria ≈ ${escala.bracoM} m. O erro está na calibração, não na filmagem — os ângulos não usam escala e seguem válidos`);
+  v.analise.status=status;v.analise.motivos=motivos;
+}
+function htmlQA(v){
+  const q=v.analise.qual,cl=(x,ok,wr)=>x>=ok?"":(x>=wr?"warn":"bad");
+  let h=`<div class="qa" style="margin-top:14px">
+    <div><div class="k">Detecção</div><div class="v ${cl(q.detPct,85,70)}">${q.detPct}%</div></div>
+    <div><div class="k">Confiança média</div><div class="v ${cl(q.confMed,55,35)}">${q.confMed}%</div></div>
+    <div><div class="k">Sem leitura</div><div class="v ${q.semLeituraPct<=25?"":(q.semLeituraPct<=40?"warn":"bad")}">${q.semLeituraPct}%</div></div>
+    <div><div class="k">Plano observado</div><div class="v ${q.planoTxt==="oblíquo"?"warn":""}">${q.planoTxt}</div></div>
+    <div><div class="k">Conferência de escala</div><div class="v ${q.escala?(q.escala.plausivel?"":"warn"):""}">${q.escala?(q.escala.plausivel?"plausível":"não passou"):"não usada"}</div></div>
+  </div>`;
+  if(v.analise.motivos.length)
+    h+=v.analise.motivos.map(m=>`<div class="alert ${v.analise.status==="reprovado"?"stop":""}">${m}</div>`).join("");
+  if(v.analise.eventos&&v.analise.eventos.length)
+    h+=`<div class="alert info">Eventos posturais: ${v.analise.eventos.map(e=>`${e.tipo} — lado ${e.lado}: ${e.n}× (total ${e.tot} s, maior ${e.mx} s)`).join(" · ")}</div>`;
+  if(v.analise.status==="reprovado")
+    h+=`<div class="alert stop">Vídeo <b>excluído da consolidação</b>. Refilme, ou inclua assumindo a exceção — que fica registrada na exportação.
+    <div style="margin-top:8px"><label style="display:flex;gap:8px;align-items:center;color:#F0CFCB">
+    <input type="checkbox" style="width:auto" onchange="videos.find(x=>x.id==='${v.id}').incluir=this.checked"> incluir mesmo assim</label></div></div>`;
+  return h;
+}
+
+/* ---------- frequência ---------- */
+function renderFreq(){
+  if(el("modo").value!=="tarefas")return;
+  const tarefas=[...new Set(videos.filter(v=>v.analise&&v.meta.tarefa).map(v=>v.meta.tarefa))];
+  el("freqBox").innerHTML=tarefas.map(t=>{
+    const f=freqMap[t]||{freq:"",fonte:"entrevista",desc:""};
+    return`<div class="panel" style="margin-bottom:10px"><div class="grid3">
+      <div class="field"><label>Tarefa</label><input type="text" value="${t}" disabled></div>
+      <div class="field"><label>Ocorrências por semana</label><input type="number" min="0" step="0.5" value="${f.freq}" data-t="${t}" data-k="freq"></div>
+      <div class="field"><label>Tipo de fonte</label><select data-t="${t}" data-k="fonte">
+        <option value="documento" ${f.fonte==="documento"?"selected":""}>Documento (OS / apontamento)</option>
+        <option value="entrevista" ${f.fonte==="entrevista"?"selected":""}>Entrevista com encarregado</option>
+        <option value="ambos" ${f.fonte==="ambos"?"selected":""}>Documento + entrevista</option></select></div>
+    </div>
+    <div class="field" style="margin-bottom:0"><label>Identificação da fonte (obrigatória)</label>
+      <input type="text" value="${f.desc}" data-t="${t}" data-k="desc" placeholder="quem informou / qual documento / data"></div>
+    </div>`;}).join("")||'<p class="sub">Analise vídeos com nome de tarefa para registrar frequências.</p>';
+  el("freqBox").querySelectorAll("input,select").forEach(i=>{
+    if(!i.dataset.t)return;
+    i.addEventListener("input",()=>{
+      const t=i.dataset.t;freqMap[t]=freqMap[t]||{freq:"",fonte:"entrevista",desc:""};
+      freqMap[t][i.dataset.k]=i.dataset.k==="freq"?parseFloat(i.value)||"":i.value;salvarDebounce();});
+  });
+}
+
+/* ---------- consolidação ---------- */
+function videosDoSegmento(seg,usaveis){return usaveis.filter(v=>v.analise.porSeg[seg.id].mensuravel);}
+/* Em critério de zona, ficar fora por excesso ou por falta tem causa e correção
+   opostas (bancada alta x alcance longo). O rótulo passa a dizer de que lado foi. */
+function rotuloCriterio(s,vs){
+  if(s.tipo!=="zona")return "vermelho (f3)";
+  let ab=0,ac=0;
+  vs.forEach(v=>{const d=v.analise.porSeg[s.id];if(!d)return;ab+=d.zona_abaixo_s||0;ac+=d.zona_acima_s||0;});
+  const tot=ab+ac;
+  if(!tot)return "fora da zona";
+  if(ab>0.2*tot&&ac>0.2*tot)return "fora da zona (ambos os lados)";
+  return ac>=ab?`fora da zona (acima de ${s.l2}°)`:`fora da zona (abaixo de ${s.l1}°)`;
+}
+
+el("btnCons").addEventListener("click",()=>{
+  const modo=el("modo").value;
+  const usaveis=videos.filter(v=>v.analise&&(v.analise.status!=="reprovado"||v.incluir));
+  const av=[];el("consAlerts").innerHTML="";el("consOut").classList.add("hidden");
+  if(!usaveis.length){el("consAlerts").innerHTML='<div class="alert stop">Nenhum vídeo analisado e aprovado.</div>';return;}
+  const jorn=parseFloat(el("jorn").value);
+  const naoMedidos=SEGMENTOS.filter(s=>videosDoSegmento(s,usaveis).length===0)
+    .map(s=>{
+      const ms=[...new Set(usaveis.map(v=>mensuravel(s,v.meta).motivo).filter(Boolean))];
+      return{nome:s.nome,motivo:ms.join(" / ")||"não mensurável nos vídeos da amostra"};
+    });
+
+  if(modo==="ciclico"){
+    const prod=parseFloat(el("prod").value);
+    if(!(prod>0)){el("consAlerts").innerHTML='<div class="alert stop">Informe a produção real por dia.</div>';return;}
+    const totCiclos=usaveis.reduce((a,v)=>a+(v.meta.ciclos||0),0);
+    const blocos=new Set(usaveis.map(v=>v.meta.bloco));
+    const amostraUnica=usaveis.length<2||totCiclos<3;
+    if(amostraUnica)av.push({t:"AMOSTRA ÚNICA — utilizável como TRIAGEM. Plano mínimo: 3 a 5 ciclos em pelo menos dois blocos do turno.",stop:true});
+    else if(blocos.size<2)av.push({t:"Amostra concentrada em um único bloco do turno.",stop:false});
+
+    const linhas=SEGMENTOS.map(s=>{
+      const vs=videosDoSegmento(s,usaveis);
+      if(!vs.length)return{s,vazio:true};
+      const key=s.tipo==="zona"?"f2s":"f3s";
+      const d=vs.map(v=>v.meta.ciclos?v.analise.porSeg[s.id][key]/v.meta.ciclos:0);
+      const med=d.reduce((a,b)=>a+b,0)/d.length,min=Math.min(...d),max=Math.max(...d);
+      const dia=med*prod/60;
+      return{s,vazio:false,med,min,max,dia,pct:jorn?100*dia/jorn:null,
+        varia:min>0?max/min:(max>0?Infinity:1),nv:vs.length,
+        rot:rotuloCriterio(s,vs)};
+    });
+    linhas.filter(L=>!L.vazio).forEach(L=>{
+      if(L.varia>1.3&&L.med>0.5)av.push({t:`${L.s.nome}: dose por ciclo varia ${((L.varia-1)*100).toFixed(0)}% entre vídeos — possível efeito de fadiga ou de método. Registrado como achado.`,stop:false});});
+
+    consolidado={modo,producaoDia:prod,jornadaMin:jorn,ciclosAmostrados:totCiclos,videosUsados:usaveis.length,
+      amostraUnica,naoMedidos,
+      linhas:linhas.filter(L=>!L.vazio).map(L=>({id:L.s.id,segmento:L.s.nome,criterio:L.rot,tipo:L.s.tipo,
+        doseCiclo_s:+L.med.toFixed(1),faixaCiclo_s:[+L.min.toFixed(1),+L.max.toFixed(1)],
+        projDia_min:+L.dia.toFixed(0),pctJornada:L.pct===null?null:+L.pct.toFixed(1),videos:L.nv})),
+      avisos:av.map(a=>a.t)};
+
+    el("consOut").innerHTML=`${amostraUnica?'<div class="stamp">amostra única · triagem apenas</div>':""}
+      <div class="panel" style="padding:0;overflow-x:auto"><table><thead><tr>
+      <th>Segmento</th><th>Critério</th><th>Dose/ciclo</th><th>Faixa entre vídeos</th><th>Projeção diária</th><th>% da jornada</th><th>Vídeos</th>
+      </tr></thead><tbody>${linhas.filter(L=>!L.vazio).map(L=>`<tr><td>${L.s.nome}</td><td>${L.rot}</td>
+        <td>${L.med.toFixed(1)} s</td><td>${L.min.toFixed(1)}–${L.max.toFixed(1)} s</td>
+        <td>${L.dia.toFixed(0)} min</td><td>${L.pct===null?"—":L.pct.toFixed(1)+"%"}</td><td>${L.nv}</td></tr>`).join("")}
+      </tbody></table></div>${htmlNaoMedidos(naoMedidos)}
+      <p class="sub" style="margin-top:10px">Base: ${usaveis.length} vídeo(s), ${totCiclos} ciclos, produção real ${prod} ciclos/dia.</p>`;
+
+  }else if(modo==="continuo"){
+    const ativ=parseFloat(el("ativ").value);
+    if(!(ativ>0)){el("consAlerts").innerHTML='<div class="alert stop">Informe os minutos por dia na atividade.</div>';return;}
+    const somaRep=usaveis.reduce((a,v)=>a+(v.meta.representa||0),0);
+    if(Math.abs(somaRep-ativ)/ativ>0.10){
+      el("consAlerts").innerHTML=`<div class="alert stop">Consolidação bloqueada: a soma dos blocos representados (${somaRep.toFixed(0)} min) não fecha com o tempo na atividade (${ativ.toFixed(0)} min). Ajuste os "minutos que este vídeo representa" ou o campo da seção 1 — sem isso os percentuais saem impossíveis.</div>`;return;}
+    const blocos=new Set(usaveis.map(v=>v.meta.bloco));
+    const amostraUnica=usaveis.length<2;
+    if(amostraUnica)av.push({t:"AMOSTRA ÚNICA — utilizável como TRIAGEM. Plano mínimo: 3 janelas em blocos diferentes do turno.",stop:true});
+    else if(blocos.size<2)av.push({t:"Todas as janelas no mesmo bloco do turno.",stop:false});
+
+    const linhas=SEGMENTOS.map(s=>{
+      const vs=videosDoSegmento(s,usaveis);
+      if(!vs.length)return{s,vazio:true};
+      const key=s.tipo==="zona"?"f2s":"f3s";
+      let dia=0,dia2=0,ext=0,epMax=0,imMax=0,eps=0,repTot=0;
+      vs.forEach(v=>{
+        const durVid=(v.meta.t1-v.meta.t0)/60,fator=durVid>0?(v.meta.representa||0)/durVid:0;
+        dia+=v.analise.porSeg[s.id][key]/60*fator;
+        dia2+=v.analise.porSeg[s.id].f2s/60*fator;
+        ext+=v.analise.porSeg[s.id].extensao_s/60*fator;
+        epMax=Math.max(epMax,v.analise.porSeg[s.id].episMax);
+        imMax=Math.max(imMax,v.analise.porSeg[s.id].imobMax||0);
+        eps+=v.analise.porSeg[s.id].epis4s;repTot+=(v.meta.representa||0);
+      });
+      const escala=repTot>0?Math.min(1,ativ/repTot):1;
+      return{s,vazio:false,dia:dia*escala,dia2:dia2*escala,ext:ext*escala,epMax,imMax,eps,nv:vs.length,
+        pctJ:jorn?100*dia*escala/jorn:null,pctA:100*dia*escala/ativ,
+        rot:rotuloCriterio(s,vs)};
+    });
+    const blocosSet=[...new Set(usaveis.map(v=>v.meta.bloco))];
+    let blocosComp=null;
+    if(blocosSet.length>=2){
+      blocosComp=SEGMENTOS.filter(sg=>videosDoSegmento(sg,usaveis).length).map(sg=>{
+        const por={};
+        blocosSet.forEach(b=>{
+          const vb=videosDoSegmento(sg,usaveis).filter(v=>v.meta.bloco===b);
+          if(!vb.length){por[b]=null;return;}
+          let num=0,den=0;
+          vb.forEach(v=>{const d=v.analise.porSeg[sg.id];num+=d.f2s+d.f3s;den+=(v.meta.t1-v.meta.t0);});
+          por[b]=den>0?+(100*num/den).toFixed(1):null;
+        });
+        return{segmento:sg.nome,por};
+      }).filter(x=>Object.values(x.por).some(v=>v!==null&&v>0));
+      if(!blocosComp.length)blocosComp=null;
+    }
+    consolidado={modo,tempoAtividadeMin:ativ,jornadaMin:jorn,videosUsados:usaveis.length,
+      somaRepresentadaMin:somaRep,amostraUnica,naoMedidos,blocos_comp:blocosComp,
+      linhas:linhas.filter(L=>!L.vazio).map(L=>({id:L.s.id,segmento:L.s.nome,criterio:L.rot,tipo:L.s.tipo,
+        dia_min:+L.dia.toFixed(1),dia2_min:+L.dia2.toFixed(1),extensao_min:+L.ext.toFixed(1),
+        pctJornada:L.pctJ===null?null:+L.pctJ.toFixed(1),pctAtividade:+Math.min(100,L.pctA).toFixed(1),
+        maiorEpisodio_s:L.epMax,episodios4s_filmados:L.eps,maiorImobilidade_s:L.imMax,videos:L.nv})),
+      avisos:av.map(a=>a.t)};
+
+    el("consOut").innerHTML=`${amostraUnica?'<div class="stamp">amostra única · triagem apenas</div>':""}
+      <div class="panel" style="padding:0;overflow-x:auto"><table><thead><tr>
+      <th>Segmento</th><th>Critério</th><th>Crítico/dia</th><th>Atenção/dia</th><th>Extensão/dia<br><span style="font-weight:400;opacity:.7">(já incluída)</span></th><th>% jornada</th><th>Maior permanência em faixa</th><th>Permanências ≥4s</th><th>Maior imobilidade</th>
+      </tr></thead><tbody>${linhas.filter(L=>!L.vazio).map(L=>`<tr><td>${L.s.nome}</td><td>${L.rot}</td>
+        <td>${L.dia.toFixed(0)} min</td><td>${L.s.tipo==="zona"?"—":L.dia2.toFixed(0)+" min"}</td>
+        <td>${L.s.sinal?L.ext.toFixed(0)+" min":"—"}</td>
+        <td>${L.pctJ===null?"—":L.pctJ.toFixed(1)+"%"}</td><td>${L.epMax} s</td><td>${L.eps}</td><td>${L.imMax} s</td></tr>`).join("")}
+      </tbody></table></div>${htmlNaoMedidos(naoMedidos)}
+      <p class="sub" style="margin-top:10px">Cada janela é esticada só para o bloco do dia que representa. Permanências e imobilidades referem-se ao material filmado, sem extrapolação. O tempo em extensão já está contado nas colunas de crítico e atenção, conforme a faixa de extensão declarada — a coluna própria é o detalhamento.</p>`;
+
+  }else{
+    const fichas=[];
+    usaveis.forEach(v=>{
+      const durVid=(v.meta.t1-v.meta.t0)/60,durReal=v.meta.durReal||durVid;
+      const fator=durVid>0?durReal/durVid:1;
+      const f=freqMap[v.meta.tarefa]||{};
+      const fonteOk=f.freq>0&&f.desc&&f.desc.trim().length>3;
+      fichas.push({v,durVid,durReal,fator,f,fonteOk,extrapolada:fator>1.05});
+      if(!fonteOk)av.push({t:`Tarefa "${v.meta.tarefa}": frequência sem fonte — ficha sai como registro isolado.`,stop:false});
+    });
+    consolidado={modo,naoMedidos,fichas:fichas.map(F=>({
+      tarefa:F.v.meta.tarefa,video:F.v.meta.rotulo||F.v.nome,plano:F.v.meta.plano,lado:F.v.meta.lado,
+      bloco:F.v.meta.bloco,hora:F.v.meta.hora,duracaoRealMin:+F.durReal.toFixed(1),
+      duracaoFilmadaMin:+F.durVid.toFixed(1),extrapolacaoProporcional:F.extrapolada,
+      freqSemana:F.f.freq||null,fonteTipo:F.f.fonte||null,fonteDesc:F.f.desc||null,fonteRegistrada:F.fonteOk,
+      dose:Object.fromEntries(SEGMENTOS.filter(s=>F.v.analise.porSeg[s.id].mensuravel).map(s=>{
+        const d=F.v.analise.porSeg[s.id],alvo=s.tipo==="zona"?d.f2s:d.f3s;
+        return[s.id,{criterio:s.tipo==="zona"?"fora da zona":"f3",
+          ocorr_min:+(alvo*F.fator/60).toFixed(1),
+          semana_min:F.fonteOk?+(alvo*F.fator/60*F.f.freq).toFixed(1):null,
+          episodioMax_s:d.episMax,episodios4s:d.epis4s}];}))})),
+      avisos:av.map(a=>a.t)};
+
+    el("consOut").innerHTML=fichas.map(F=>{
+      const segs=SEGMENTOS.filter(s=>F.v.analise.porSeg[s.id].mensuravel).map(s=>{
+        const d=F.v.analise.porSeg[s.id];return{s,d,alvo:s.tipo==="zona"?d.f2s:d.f3s};})
+        .filter(x=>x.alvo>0).sort((a,b)=>b.alvo-a.alvo);
+      return`<div class="ficha"><h3>${F.v.meta.tarefa}</h3>
+        <div class="fmeta">${F.v.meta.rotulo||F.v.nome} · ${F.v.meta.plano==="frontal"?"frontal":"lado "+(F.v.meta.lado==="D"?"direito":"esquerdo")} · ${F.v.meta.bloco}${F.v.meta.hora?" · "+F.v.meta.hora:""} · duração real ${F.durReal.toFixed(0)} min</div>
+        ${F.fonteOk?`<div class="fmeta" style="color:var(--f1)">frequência ${F.f.freq}×/semana · ${F.f.fonte} — ${F.f.desc}</div>`:'<div class="stamp">sem fonte · registro isolado</div>'}
+        <table><thead><tr><th>Segmento</th><th>Critério</th><th>Por ocorrência</th><th>Maior episódio</th><th>Episódios ≥4s</th>${F.fonteOk?"<th>Por semana</th>":""}</tr></thead><tbody>
+        ${segs.map(x=>`<tr><td>${x.s.nome}</td><td>${x.s.tipo==="zona"?"fora da zona":"vermelho (f3)"}</td>
+          <td>${(x.alvo*F.fator/60).toFixed(1)} min</td><td>${x.d.episMax} s</td><td>${x.d.epis4s}</td>
+          ${F.fonteOk?`<td>${(x.alvo*F.fator/60*F.f.freq).toFixed(1)} min</td>`:""}</tr>`).join("")||'<tr><td colspan="6">sem tempo fora do verde</td></tr>'}
+        </tbody></table></div>`;}).join("")+htmlNaoMedidos(naoMedidos);
+  }
+  el("consAlerts").innerHTML=av.map(a=>`<div class="alert ${a.stop?"stop":""}">${a.t}</div>`).join("");
+  el("consOut").classList.remove("hidden");
+  el("sugBox").classList.remove("hidden");
+  salvarSessao();
+});
+function htmlNaoMedidos(nm){
+  if(!nm.length)return"";
+  return`<div class="alert">Segmentos <b>não avaliados</b> nesta amostra: ${nm.map(x=>`${x.nome} <span style="opacity:.75">(${x.motivo})</span>`).join(" · ")}. Eles não aparecem no resultado porque a filmagem disponível não os mede — não porque estejam adequados.</div>`;
+}
+
+/* ---------- presets de faixas (fiéis aos métodos) ---------- */
+let presetAtual="personalizado";
+const PRESETS={
+ reba:{
+  tronco_flex:{l1:20,l2:60,o:"Faixas do método REBA (Hignett & McAtamney, 2000): 0–20° (2), 20–60° (3), >60° (4)",
+    e1:0,e2:20,oe:"REBA: extensão do tronco de 0–20° pontua 2; extensão >20° pontua 3"},
+  tronco_lat:{l1:10,l2:20,o:"Critério do RT — no REBA a inclinação lateral é modificador qualitativo (+1), sem faixa angular"},
+  cervical:{l1:20,l2:20,o:"REBA: flexão >20° ou extensão pontua 2 — limiar único em 20°, sem faixa intermediária",
+    e1:0,e2:0,oe:"REBA: qualquer extensão do pescoço pontua 2 — pontuação máxima do segmento"},
+  ombroE:{l1:20,l2:45,o:"Faixas do método REBA: 20–45° (2), 45–90° (3), >90° (4)",
+    e1:20,e2:999,oe:"REBA: extensão do braço >20° pontua 2"},
+  ombroD:{l1:20,l2:45,o:"Faixas do método REBA: 20–45° (2), 45–90° (3), >90° (4)",
+    e1:20,e2:999,oe:"REBA: extensão do braço >20° pontua 2"},
+  cotoveloE:{l1:60,l2:100,o:"Zona neutra do método REBA (60–100°)"},
+  cotoveloD:{l1:60,l2:100,o:"Zona neutra do método REBA (60–100°)"},
+  joelhoE:{l1:30,l2:60,o:"REBA: flexão de joelho 30–60° (+1), >60° (+2, exceto sentado)"},
+  joelhoD:{l1:30,l2:60,o:"REBA: flexão de joelho 30–60° (+1), >60° (+2, exceto sentado)"}},
+ rula:{
+  tronco_flex:{l1:20,l2:60,o:"Faixas do método RULA (McAtamney & Corlett, 1993): 0–20° (2), 20–60° (3), >60° (4)",
+    e1:0,e2:999,oe:"Critério do RT — o RULA não tem categoria própria de extensão de tronco; tratada como faixa 2"},
+  tronco_lat:{l1:10,l2:20,o:"Critério do RT — no RULA a inclinação lateral é modificador qualitativo (+1), sem faixa angular"},
+  cervical:{l1:10,l2:20,o:"RULA: 0–10° (1), 10–20° (2), >20° (3); extensão pontua 4",
+    e1:0,e2:0,oe:"RULA: qualquer extensão do pescoço pontua 4 — pontuação máxima do segmento"},
+  ombroE:{l1:20,l2:45,o:"Faixas do método RULA: 20–45° (2), 45–90° (3), >90° (4)",
+    e1:20,e2:999,oe:"RULA: extensão do braço >20° pontua 2"},
+  ombroD:{l1:20,l2:45,o:"Faixas do método RULA: 20–45° (2), 45–90° (3), >90° (4)",
+    e1:20,e2:999,oe:"RULA: extensão do braço >20° pontua 2"},
+  cotoveloE:{l1:60,l2:100,o:"Zona neutra do método RULA (60–100°)"},
+  cotoveloD:{l1:60,l2:100,o:"Zona neutra do método RULA (60–100°)"},
+  joelhoE:{l1:30,l2:60,o:"Joelho não é pontuado por ângulo no RULA — faixas REBA mantidas como referência"},
+  joelhoD:{l1:30,l2:60,o:"Joelho não é pontuado por ângulo no RULA — faixas REBA mantidas como referência"}},
+ iso11226:{
+  tronco_flex:{l1:20,l2:60,o:"ISO 11226: 0–20° aceitável; 20–60° sem apoio total do tronco exige avaliação do tempo de manutenção (etapa 2); >60° não recomendado",
+    e1:0,e2:0,oe:"ISO 11226: inclinação do tronco para trás sem apoio total não é recomendada"},
+  tronco_lat:{l1:10,l2:20,o:"Critério do RT — ISO 11226 trata inclinação lateral extrema como não aceitável, sem faixa numérica"},
+  cervical:{l1:25,l2:85,o:"ISO 11226: inclinação da cabeça 0–25° aceitável, 25–85° dependente do tempo de manutenção, >85° não recomendada — ATENÇÃO: o limiar da norma é referido à VERTICAL; este instrumento mede a cabeça em relação ao eixo do tronco",
+    e1:0,e2:0,oe:"ISO 11226: extensão do pescoço não é recomendada"},
+  ombroE:{l1:20,l2:60,o:"ISO 11226: elevação 20–60° dependente do tempo de manutenção; >60° não recomendada",
+    e1:20,e2:999,oe:"Critério do RT — a ISO 11226 não traz faixa angular própria de extensão do braço"},
+  ombroD:{l1:20,l2:60,o:"ISO 11226: elevação 20–60° dependente do tempo de manutenção; >60° não recomendada",
+    e1:20,e2:999,oe:"Critério do RT — a ISO 11226 não traz faixa angular própria de extensão do braço"},
+  cotoveloE:{l1:60,l2:100,o:"Sem faixa própria na ISO 11226 — zona RULA/REBA mantida como referência"},
+  cotoveloD:{l1:60,l2:100,o:"Sem faixa própria na ISO 11226 — zona RULA/REBA mantida como referência"},
+  joelhoE:{l1:30,l2:60,o:"Critério do RT — ISO 11226 trata ajoelhado/agachado qualitativamente"},
+  joelhoD:{l1:30,l2:60,o:"Critério do RT — ISO 11226 trata ajoelhado/agachado qualitativamente"}}
+};
+function aplicarPreset(nome){
+  if(nome==="personalizado"){presetAtual="personalizado";return;}
+  const P=PRESETS[nome];if(!P)return;
+  SEGMENTOS.forEach(s=>{const c=P[s.id];if(!c)return;
+    s.l1=c.l1;s.l2=c.l2;s.origem=c.o;
+    if(s.sinal){s.e1=(c.e1===undefined?null:c.e1);s.e2=(c.e2===undefined?null:c.e2);s.origemExt=c.oe||"";}});
+  presetAtual=nome;montarLimiares();salvarSessao();
+}
+el("presetSel").addEventListener("change",()=>{
+  const n=el("presetSel").value;
+  if(n==="personalizado"){presetAtual="personalizado";salvarDebounce();return;}
+  if(!confirm("Aplicar o preset substitui as faixas e as origens de TODOS os segmentos pelos valores do método. Continuar?")){
+    el("presetSel").value=presetAtual;return;}
+  aplicarPreset(n);
+  const dica={reba:"Para o escore, use a seção 6 (REBA).",rula:"Para o escore, use a seção 7 (RULA).",iso11226:"A ISO 11226 não tem escore — o semáforo é a própria leitura normativa; as seções 6/7 seguem disponíveis."}[n]||"";
+  el("presetTxt").textContent="Preset aplicado — faixas e origens preenchidas conforme o método. "+dica;
+});
+
+/* ---------- REBA (Hignett & McAtamney, 2000) ---------- */
+let rebaState=null;
+const REBA_TA=[
+ [[1,2,3,4],[1,2,3,4],[3,3,5,6]],
+ [[2,3,4,5],[3,4,5,6],[4,5,6,7]],
+ [[2,4,5,6],[4,5,6,7],[5,6,7,8]],
+ [[3,5,6,7],[5,6,7,8],[6,7,8,9]],
+ [[4,6,7,8],[6,7,8,9],[7,8,9,9]]];
+const REBA_TB=[
+ [[1,2,2],[1,2,3]],
+ [[1,2,3],[2,3,4]],
+ [[3,4,5],[4,5,5]],
+ [[4,5,5],[5,6,7]],
+ [[6,7,8],[7,8,8]],
+ [[7,8,8],[8,9,9]]];
+const REBA_TC=[
+ [1,1,1,2,3,3,4,5,6,7,7,7],[1,2,2,3,4,4,5,6,6,7,7,8],
+ [2,3,3,3,4,5,6,7,7,8,8,8],[3,4,4,4,5,6,7,8,8,9,9,9],
+ [4,4,4,5,6,7,8,8,9,9,9,9],[6,6,6,7,8,8,9,9,10,10,10,10],
+ [7,7,7,8,9,9,9,10,10,11,11,11],[8,8,8,9,10,10,10,10,10,11,11,11],
+ [9,9,9,10,10,10,11,11,11,12,12,12],[10,10,10,11,11,11,11,12,12,12,12,12],
+ [11,11,11,11,12,12,12,12,12,12,12,12],[12,12,12,12,12,12,12,12,12,12,12,12]];
+const REBA_NIVEIS=[[1,1,0,"inapreciável","não é necessária atuação"],
+ [2,3,1,"baixo","pode ser necessária atuação"],
+ [4,7,2,"médio","é necessária atuação"],
+ [8,10,3,"alto","é necessária atuação com brevidade"],
+ [11,15,4,"muito alto","é necessária atuação imediata"]];
+const rbPontosTronco=a=>{const m=Math.abs(a);if(m<=2)return 1;if(a<0)return m<=20?2:3;return m<=20?2:(m<=60?3:4);};
+const rbPontosPesc=a=>(a<0||a>20)?2:1;
+const rbPontosBraco=a=>{if(a<0)return Math.abs(a)<=20?1:2;return a<=20?1:(a<=45?2:(a<=90?3:4));};
+const rbPontosAnteb=a=>(a>=60&&a<=100)?1:2;
+const rbPontosPunho=a=>Math.abs(a)>15?2:1;
+function calcREBA(ang,m){
+  const tronco=Math.min(5,rbPontosTronco(ang.tronco)+(m.troncoGiro?1:0));
+  const pesc=Math.min(3,rbPontosPesc(ang.pesc)+(m.pescGiro?1:0));
+  const pernas=Math.min(4,m.pernas+m.joelho);
+  const A=REBA_TA[tronco-1][pesc-1][pernas-1];
+  const braco=Math.max(1,Math.min(6,rbPontosBraco(ang.braco)+(m.bracoAbd?1:0)+(m.ombroElev?1:0)-(m.bracoApoio?1:0)));
+  const anteb=rbPontosAnteb(ang.anteb);
+  const punho=Math.min(3,rbPontosPunho(ang.punho)+(m.punhoDesvio?1:0));
+  const B=REBA_TB[braco-1][anteb-1][punho-1];
+  const scoreA=Math.min(12,A+m.carga+(m.brusca?1:0));
+  const scoreB=Math.min(12,B+m.pega);
+  const C=REBA_TC[scoreA-1][scoreB-1];
+  const final=Math.min(15,C+(m.estatico?1:0)+(m.repetitivo?1:0)+(m.instavel?1:0));
+  const nv=REBA_NIVEIS.find(n=>final>=n[0]&&final<=n[1]);
+  return{tronco,pesc,pernas,A,braco,anteb,punho,B,scoreA,scoreB,C,final,nivel:nv[2],risco:nv[3],acao:nv[4]};
+}
+function rbLerMods(){return{
+  troncoGiro:el("rbTroncoGiro").checked,pescGiro:el("rbPescGiro").checked,
+  bracoAbd:el("rbBracoAbd").checked,ombroElev:el("rbOmbroElev").checked,
+  bracoApoio:el("rbBracoApoio").checked,punhoDesvio:el("rbPunhoDesvio").checked,
+  brusca:el("rbBrusca").checked,estatico:el("rbEstatico").checked,
+  repetitivo:el("rbRepetitivo").checked,instavel:el("rbInstavel").checked,
+  pernas:parseInt(el("rbPernas").value),joelho:parseInt(el("rbJoelho").value),
+  carga:parseInt(el("rbCarga").value),pega:parseInt(el("rbPega").value)};}
+function rbVideosDoLado(L){
+  return videos.filter(v=>v.analise&&(v.analise.status!=="reprovado"||v.incluir)
+    &&v.analise.porSeg["ombro"+L]&&v.analise.porSeg["ombro"+L].mensuravel);
+}
+el("rbPuxar").addEventListener("click",()=>{
+  const L=el("rbLado").value,vs=rbVideosDoLado(L);
+  if(!vs.length){el("rbOut").innerHTML='<div class="alert stop">Nenhum vídeo analisado mede este lado. Analise um vídeo com este lado próximo à câmera.</div>';return;}
+  const col=fn=>{const xs=vs.map(fn).filter(x=>x!==null&&x!==undefined&&isFinite(x));return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;};
+  const colMax=fn=>{const xs=vs.map(fn).filter(x=>x!==null&&x!==undefined&&isFinite(x));return xs.length?Math.max(...xs):null;};
+  /* Típica: média com sinal restrita à faixa que ocupou MAIS TEMPO. Atende ao critério
+     de duração do próprio método e impede que flexão e extensão se anulem na média. */
+  const medDominante=id=>{
+    const sg=SEGMAP[id],acc={};
+    vs.forEach(v=>{(v.analise.serie||[]).forEach(q=>{
+      const a=q.ang[id];if(a===null||a===undefined)return;
+      const f=faixaDe(sg,a);if(!f)return;
+      (acc[f]=acc[f]||{n:0,soma:0}).n++;acc[f].soma+=a;});});
+    const dom=Object.keys(acc).sort((x,y)=>acc[y].n-acc[x].n)[0];
+    return dom?acc[dom].soma/acc[dom].n:null;
+  };
+  /* Pico: P95 do lado (flexão ou extensão) de maior magnitude, com o sinal preservado. */
+  const p95Assinado=id=>{
+    const xs=[];vs.forEach(v=>{(v.analise.serie||[]).forEach(q=>{
+      const a=q.ang[id];if(a!==null&&a!==undefined)xs.push(a);});});
+    if(!xs.length)return null;
+    const q=arr=>arr.length?arr[Math.floor(.95*(arr.length-1))]:0;
+    const P=q(xs.filter(x=>x>=0).sort((a,b)=>a-b));
+    const N=q(xs.filter(x=>x<0).map(Math.abs).sort((a,b)=>a-b));
+    return N>P?-N:P;
+  };
+  const temSerie=vs.some(v=>v.analise.serie&&v.analise.serie.length);
+  const pre=(idT,idP,segId,sinal)=>{
+    const t=(temSerie&&sinal)?medDominante(segId):col(v=>v.analise.porSeg[segId].media);
+    const p=(temSerie&&sinal)?p95Assinado(segId):colMax(v=>v.analise.porSeg[segId].p95);
+    if(t!==null&&isFinite(t))el(idT).value=Math.round(t);
+    if(p!==null)el(idP).value=Math.round(p);
+  };
+  pre("rbTroncoT","rbTroncoP","tronco_flex",true);
+  pre("rbPescT","rbPescP","cervical",true);
+  pre("rbBracoT","rbBracoP","ombro"+L,true);
+  pre("rbAntebT","rbAntebP","cotovelo"+L,false);
+  const sentado=vs.every(v=>v.meta.postura==="sentado");
+  if(sentado){el("rbPernas").value="1";el("rbJoelho").value="0";}
+  else{const j=col(v=>v.analise.porSeg["joelho"+L].mensuravel?v.analise.porSeg["joelho"+L].media:null);
+    if(j!==null)el("rbJoelho").value=j>60?"2":(j>=30?"1":"0");}
+  const estat=vs.some(v=>Object.values(v.analise.porSeg).some(d=>d.mensuravel&&d.imobMax>=60));
+  el("rbEstatico").checked=estat;
+  const repM=vs.some(v=>["ombro"+L,"cotovelo"+L,"cervical","tronco_flex"].some(id=>{const d=v.analise.porSeg[id];return d&&d.mensuravel&&d.mov_min>4;}));
+  el("rbRepetitivo").checked=repM;
+  const abdMed=col(v=>(v.analise.abd&&v.analise.abd[L])?v.analise.abd[L].media:null);
+  const exArr=vs.map(v=>v.analise.extras&&v.analise.extras["punho"+L]).filter(x=>x&&x.n>0);
+  if(exArr.length){
+    el("rbPunhoT").value=Math.round(exArr.reduce((a,x)=>a+x.media,0)/exArr.length);
+    el("rbPunhoP").value=Math.round(Math.max(...exArr.map(x=>x.p95)));
+  }
+  const rotArr=vs.map(v=>v.analise.extras&&v.analise.extras.troncoRot).filter(x=>x&&x.n>0);
+  const rotMed=rotArr.length?rotArr.reduce((a,x)=>a+x.media,0)/rotArr.length:null;
+  el("rbOut").innerHTML=`<div class="alert info">Ângulos preenchidos da medição (${vs.length} vídeo(s), lado ${L==="D"?"direito":"esquerdo"}). Punho é manual. ${abdMed!==null?`Abdução média estimada do braço: ${abdMed.toFixed(0)}° — marque "braço abduzido" conforme observação. `:""}${estat?'"Estático &gt;1 min" pré-marcado: há episódio contínuo ≥ 60 s na medição. ':""}${repM?'"Repetitivo &gt;4×/min" pré-marcado pela contagem de movimentos (amplitude ≥5°). ':""}${exArr.length?'Punho pré-preenchido com a ESTIMATIVA 3D de desvio do alinhamento — confirme por observação. ':""}${rotMed!==null?`Rotação média do tronco estimada: ${rotMed.toFixed(0)}° — marque o modificador conforme observação. `:""}Revise tudo antes de calcular — a declaração é sua.</div>`;
+});
+el("rbCalc").addEventListener("click",()=>{
+  const L=el("rbLado").value,m=rbLerMods();
+  const lerAng=t=>({tronco:parseFloat(el("rbTronco"+t).value),pesc:parseFloat(el("rbPesc"+t).value),
+    braco:parseFloat(el("rbBraco"+t).value),anteb:parseFloat(el("rbAnteb"+t).value),punho:parseFloat(el("rbPunho"+t).value)});
+  const aT=lerAng("T"),aP=lerAng("P");
+  const falta=[aT,aP].some(a=>[a.tronco,a.pesc,a.braco,a.anteb,a.punho].some(x=>!isFinite(x)));
+  if(falta){el("rbOut").innerHTML='<div class="alert stop">Preencha todos os ângulos das duas colunas (use "Puxar ângulos da medição" e complete o punho).</div>';return;}
+  const rT=calcREBA(aT,m),rP=calcREBA(aP,m);
+  const vs=rbVideosDoLado(L);let dist=null;
+  const modo=el("modo").value;
+  let acc={0:0,1:0,2:0,3:0,4:0},tot=0;
+  vs.forEach(v=>{
+    if(!v.analise.serie)return;
+    const durVid=(v.meta.t1-v.meta.t0)/60;
+    const w=(modo==="continuo"&&v.meta.representa&&durVid>0)?v.meta.representa/durVid:1;
+    v.analise.serie.forEach(q=>{
+      const a={tronco:q.ang.tronco_flex,pesc:q.ang.cervical,braco:q.ang["ombro"+L],anteb:q.ang["cotovelo"+L],punho:aT.punho};
+      if([a.tronco,a.pesc,a.braco,a.anteb].some(x=>x===null||x===undefined))return;
+      acc[calcREBA(a,m).nivel]+=w;tot+=w;
+    });
+  });
+  if(tot>0){dist={};for(const k in acc)dist[k]=+(100*acc[k]/tot).toFixed(1);}
+  rebaState={lado:L,angulos:{tipica:aT,pico:aP},mods:m,
+    resultado:{tipica:rT,pico:rP,distribuicao:dist},
+    referencia:"Hignett, S.; McAtamney, L. REBA: Rapid Entire Body Assessment. Applied Ergonomics, 31, 201-205, 2000."};
+  const linha=(nome,r)=>`<tr><td>${nome}</td><td>${r.tronco}</td><td>${r.pesc}</td><td>${r.pernas}</td><td>${r.A}</td><td>${r.braco}</td><td>${r.anteb}</td><td>${r.punho}</td><td>${r.B}</td><td>${r.scoreA}</td><td>${r.scoreB}</td><td>${r.C}</td><td><b>${r.final}</b></td><td>nível ${r.nivel} — ${r.risco}</td></tr>`;
+  el("rbOut").innerHTML=`<div class="panel" style="padding:0;overflow-x:auto;margin-top:8px"><table><thead>
+    <tr><th>Postura</th><th>Tronco</th><th>Pescoço</th><th>Pernas</th><th>A</th><th>Braço</th><th>Anteb.</th><th>Punho</th><th>B</th><th>Escore A</th><th>Escore B</th><th>C</th><th>REBA</th><th>Nível</th></tr></thead>
+    <tbody>${linha("Típica (média)",rT)}${linha("De pico (P95)",rP)}</tbody></table></div>
+    ${dist?`<div class="alert info" style="margin-top:10px"><b>Distribuição do tempo por nível de ação:</b> ${Object.entries(dist).filter(([k,x])=>x>0).map(([k,x])=>`nível ${k}: ${x}%`).join(" · ")} — calculada quadro a quadro sobre a amostra, com os fatores declarados constantes.</div>`:""}
+    <div class="alert" style="margin-top:8px">Ação recomendada (típica): <b>${rT.acao}</b>${rT.final!==rP.final?` · na postura de pico: <b>${rP.acao}</b>`:""}. Escore salvo — sairá no laudo com os fatores declarados.</div>`;
+  salvarSessao();
+});
+
+/* ---------- RULA (McAtamney & Corlett, 1993) ---------- */
+let rulaState=null;
+const RULA_TA=[ /* [braço-1][anteb-1][(punho-1)*2+(torção-1)] */
+ [[1,2,2,2,2,3,3,3],[2,2,2,2,3,3,3,3],[2,3,3,3,3,3,4,4]],
+ [[2,3,3,3,3,4,4,4],[3,3,3,3,3,4,4,4],[3,4,4,4,4,4,5,5]],
+ [[3,3,4,4,4,4,5,5],[3,4,4,4,4,4,5,5],[4,4,4,4,4,5,5,5]],
+ [[4,4,4,4,4,5,5,5],[4,4,4,4,4,5,5,5],[4,4,4,5,5,5,6,6]],
+ [[5,5,5,5,5,6,6,7],[5,6,6,6,6,7,7,7],[6,6,6,7,7,7,7,8]],
+ [[7,7,7,7,7,8,8,9],[8,8,8,8,8,9,9,9],[9,9,9,9,9,9,9,9]]];
+const RULA_TB=[ /* [pescoço-1][tronco-1][pernas-1] */
+ [[1,3],[2,3],[3,4],[5,5],[6,6],[7,7]],
+ [[2,3],[2,3],[4,5],[5,5],[6,7],[7,7]],
+ [[3,3],[3,4],[4,5],[5,6],[6,7],[7,7]],
+ [[5,5],[5,6],[6,7],[7,7],[7,7],[8,8]],
+ [[7,7],[7,7],[7,8],[8,8],[8,8],[8,8]],
+ [[8,8],[8,8],[8,8],[8,9],[9,9],[9,9]]];
+const RULA_TC=[
+ [1,2,3,3,4,5,5],[2,2,3,4,4,5,5],[3,3,3,4,4,5,6],[3,3,3,4,5,6,6],
+ [4,4,4,5,6,7,7],[4,4,5,6,6,7,7],[5,5,6,6,7,7,7],[5,5,6,7,7,7,7]];
+const RULA_NIVEIS=[[1,2,1,"aceitável","risco aceitável — sem mudanças necessárias"],
+ [3,4,2,"a investigar","podem ser necessárias mudanças; recomenda-se estudo aprofundado"],
+ [5,6,3,"a mudar","a tarefa precisa ser redesenhada"],
+ [7,7,4,"urgente","são necessárias mudanças urgentes na tarefa"]];
+const rlPontosPunho=a=>{const m=Math.abs(a);return m<=2?1:(m<=15?2:3);};
+const rlPontosPesc=a=>a<0?4:(a<=10?1:(a<=20?2:3));
+/* Tolerância de neutro — critério do RT, declarada na Seção 8 do laudo. */
+const RT_TOL_NEUTRO=2;
+/* RULA: o escore 1 vale para sentado BEM APOIADO em postura neutra (quadril-tronco ≥90°).
+   Sentado sem apoio verificado, ou com flexão/extensão relevante, pontua pelo ângulo medido. */
+const rlPontosTronco=(a,sent,apoiado)=>{const m=Math.abs(a);
+  if(sent&&apoiado&&m<=RT_TOL_NEUTRO)return 1;
+  if(a<0)return 2;
+  return m<=RT_TOL_NEUTRO?1:(m<=20?2:(m<=60?3:4));};
+function calcRULA(ang,m){
+  const braco=Math.max(1,Math.min(6,rbPontosBraco(ang.braco)+(m.abd?1:0)+(m.ombroElev?1:0)-(m.apoio?1:0)));
+  const anteb=Math.min(3,rbPontosAnteb(ang.anteb)+(m.antebLado?1:0));
+  const punho=Math.min(4,rlPontosPunho(ang.punho)+(m.punhoDesvio?1:0));
+  const A=RULA_TA[braco-1][anteb-1][(punho-1)*2+(m.torcao-1)];
+  const pesc=Math.min(6,rlPontosPesc(ang.pesc)+(m.pescRot?1:0)+(m.pescIncl?1:0));
+  const tronco=Math.min(6,rlPontosTronco(ang.tronco,m.sentado,m.troncoApoio)+(m.troncoRot?1:0)+(m.troncoIncl?1:0));
+  const B=RULA_TB[pesc-1][tronco-1][m.pernas-1];
+  const ativ=(m.estatico||m.repetitivo)?1:0;
+  const C=A+ativ+m.carga,D=B+ativ+m.carga;
+  const F=RULA_TC[Math.min(8,C)-1][Math.min(7,D)-1];
+  const nv=RULA_NIVEIS.find(n=>F>=n[0]&&F<=n[1]);
+  return{braco,anteb,punho,torcao:m.torcao,A,pesc,tronco,pernas:m.pernas,B,ativ,C,D,final:F,nivel:nv[2],risco:nv[3],acao:nv[4]};
+}
+function rlLerMods(){return{
+  sentado:el("rlSentado").checked,troncoApoio:el("rlTroncoApoio").checked,
+  ombroElev:el("rlOmbroElev").checked,abd:el("rlAbd").checked,
+  apoio:el("rlApoio").checked,antebLado:el("rlAntebLado").checked,punhoDesvio:el("rlPunhoDesvio").checked,
+  pescRot:el("rlPescRot").checked,pescIncl:el("rlPescIncl").checked,
+  troncoRot:el("rlTroncoRot").checked,troncoIncl:el("rlTroncoIncl").checked,
+  estatico:el("rlEstatico").checked,repetitivo:el("rlRepetitivo").checked,
+  torcao:parseInt(el("rlTorcao").value),pernas:parseInt(el("rlPernas").value),
+  carga:parseInt(el("rlCarga").value)};}
+el("rlPuxar").addEventListener("click",()=>{
+  const L=el("rlLado").value,vs=rbVideosDoLado(L);
+  if(!vs.length){el("rlOut").innerHTML='<div class="alert stop">Nenhum vídeo analisado mede este lado.</div>';return;}
+  const col=fn=>{const xs=vs.map(fn).filter(x=>x!==null&&x!==undefined&&isFinite(x));return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;};
+  const colMax=fn=>{const xs=vs.map(fn).filter(x=>x!==null&&x!==undefined&&isFinite(x));return xs.length?Math.max(...xs):null;};
+  /* Típica: média com sinal restrita à faixa que ocupou MAIS TEMPO. Atende ao critério
+     de duração do próprio método e impede que flexão e extensão se anulem na média. */
+  const medDominante=id=>{
+    const sg=SEGMAP[id],acc={};
+    vs.forEach(v=>{(v.analise.serie||[]).forEach(q=>{
+      const a=q.ang[id];if(a===null||a===undefined)return;
+      const f=faixaDe(sg,a);if(!f)return;
+      (acc[f]=acc[f]||{n:0,soma:0}).n++;acc[f].soma+=a;});});
+    const dom=Object.keys(acc).sort((x,y)=>acc[y].n-acc[x].n)[0];
+    return dom?acc[dom].soma/acc[dom].n:null;
+  };
+  /* Pico: P95 do lado (flexão ou extensão) de maior magnitude, com o sinal preservado. */
+  const p95Assinado=id=>{
+    const xs=[];vs.forEach(v=>{(v.analise.serie||[]).forEach(q=>{
+      const a=q.ang[id];if(a!==null&&a!==undefined)xs.push(a);});});
+    if(!xs.length)return null;
+    const q=arr=>arr.length?arr[Math.floor(.95*(arr.length-1))]:0;
+    const P=q(xs.filter(x=>x>=0).sort((a,b)=>a-b));
+    const N=q(xs.filter(x=>x<0).map(Math.abs).sort((a,b)=>a-b));
+    return N>P?-N:P;
+  };
+  const temSerie=vs.some(v=>v.analise.serie&&v.analise.serie.length);
+  const pre=(idT,idP,segId,sinal)=>{
+    const t=(temSerie&&sinal)?medDominante(segId):col(v=>v.analise.porSeg[segId].media);
+    const p=(temSerie&&sinal)?p95Assinado(segId):colMax(v=>v.analise.porSeg[segId].p95);
+    if(t!==null&&isFinite(t))el(idT).value=Math.round(t);
+    if(p!==null)el(idP).value=Math.round(p);
+  };
+  pre("rlBracoT","rlBracoP","ombro"+L,true);
+  pre("rlAntebT","rlAntebP","cotovelo"+L,false);
+  pre("rlPescT","rlPescP","cervical",true);
+  pre("rlTroncoT","rlTroncoP","tronco_flex",true);
+  const sentado=vs.every(v=>v.meta.postura==="sentado");
+  if(sentado){el("rlSentado").checked=true;el("rlPernas").value="1";}
+  /* "encosto sustenta o tronco" NUNCA é pré-marcado: o instrumento não mede apoio. */
+  el("rlTroncoApoio").checked=false;
+  const estat=vs.some(v=>Object.values(v.analise.porSeg).some(d=>d.mensuravel&&d.imobMax>=60));
+  el("rlEstatico").checked=estat;
+  const repM=vs.some(v=>["ombro"+L,"cotovelo"+L].some(id=>{const d=v.analise.porSeg[id];return d&&d.mensuravel&&d.mov_min>4;}));
+  el("rlRepetitivo").checked=repM;
+  const exArr=vs.map(v=>v.analise.extras&&v.analise.extras["punho"+L]).filter(x=>x&&x.n>0);
+  if(exArr.length){
+    el("rlPunhoT").value=Math.round(exArr.reduce((a,x)=>a+x.media,0)/exArr.length);
+    el("rlPunhoP").value=Math.round(Math.max(...exArr.map(x=>x.p95)));
+  }
+  const rotArr=vs.map(v=>v.analise.extras&&v.analise.extras.troncoRot).filter(x=>x&&x.n>0);
+  const rotMed=rotArr.length?rotArr.reduce((a,x)=>a+x.media,0)/rotArr.length:null;
+  el("rlOut").innerHTML=`<div class="alert info">Ângulos preenchidos (${vs.length} vídeo(s), lado ${L==="D"?"direito":"esquerdo"}). Punho e torção são manuais. ${sentado?'Posto sentado — marque "encosto sustenta o tronco" apenas se verificou em campo — sem essa marcação o tronco pontua pelo ângulo medido. ':""}${repM?'"Repetitivo &gt;4×/min" pré-marcado pela contagem de movimentos. ':""}${exArr.length?'Punho pré-preenchido com a ESTIMATIVA 3D de desvio do alinhamento — confirme por observação. ':""}${rotMed!==null?`Rotação média do tronco estimada: ${rotMed.toFixed(0)}° — marque o modificador conforme observação. `:""}Revise antes de calcular.</div>`;
+});
+el("rlCalc").addEventListener("click",()=>{
+  const L=el("rlLado").value,m=rlLerMods();
+  const lerAng=t=>({braco:parseFloat(el("rlBraco"+t).value),anteb:parseFloat(el("rlAnteb"+t).value),
+    punho:parseFloat(el("rlPunho"+t).value),pesc:parseFloat(el("rlPesc"+t).value),tronco:parseFloat(el("rlTronco"+t).value)});
+  const aT=lerAng("T"),aP=lerAng("P");
+  if([aT,aP].some(a=>[a.braco,a.anteb,a.punho,a.pesc,a.tronco].some(x=>!isFinite(x)))){
+    el("rlOut").innerHTML='<div class="alert stop">Preencha todos os ângulos das duas colunas.</div>';return;}
+  const rT=calcRULA(aT,m),rP=calcRULA(aP,m);
+  const vs=rbVideosDoLado(L);let dist=null;const modo=el("modo").value;
+  let acc={1:0,2:0,3:0,4:0},tot=0;
+  vs.forEach(v=>{
+    if(!v.analise.serie)return;
+    const durVid=(v.meta.t1-v.meta.t0)/60;
+    const w=(modo==="continuo"&&v.meta.representa&&durVid>0)?v.meta.representa/durVid:1;
+    v.analise.serie.forEach(q=>{
+      const a={braco:q.ang["ombro"+L],anteb:q.ang["cotovelo"+L],punho:aT.punho,pesc:q.ang.cervical,tronco:q.ang.tronco_flex};
+      if([a.braco,a.anteb,a.pesc,a.tronco].some(x=>x===null||x===undefined))return;
+      acc[calcRULA(a,m).nivel]+=w;tot+=w;
+    });
+  });
+  if(tot>0){dist={};for(const k in acc)dist[k]=+(100*acc[k]/tot).toFixed(1);}
+  rulaState={lado:L,angulos:{tipica:aT,pico:aP},mods:m,
+    resultado:{tipica:rT,pico:rP,distribuicao:dist},
+    referencia:"McAtamney, L.; Corlett, E. N. RULA: a survey method for the investigation of work-related upper limb disorders. Applied Ergonomics, 24, 91-99, 1993."};
+  const linha=(nome,r)=>`<tr><td>${nome}</td><td>${r.braco}</td><td>${r.anteb}</td><td>${r.punho}</td><td>${r.torcao}</td><td>${r.A}</td><td>${r.pesc}</td><td>${r.tronco}</td><td>${r.pernas}</td><td>${r.B}</td><td>${r.C}</td><td>${r.D}</td><td><b>${r.final}</b></td><td>nível ${r.nivel} — ${r.risco}</td></tr>`;
+  el("rlOut").innerHTML=`<div class="panel" style="padding:0;overflow-x:auto;margin-top:8px"><table><thead>
+    <tr><th>Postura</th><th>Braço</th><th>Anteb.</th><th>Punho</th><th>Torção</th><th>A</th><th>Pescoço</th><th>Tronco</th><th>Pernas</th><th>B</th><th>C</th><th>D</th><th>RULA</th><th>Nível</th></tr></thead>
+    <tbody>${linha("Típica (média)",rT)}${linha("De pico (P95)",rP)}</tbody></table></div>
+    ${dist?`<div class="alert info" style="margin-top:10px"><b>Distribuição do tempo por nível de ação:</b> ${Object.entries(dist).filter(([k,x])=>x>0).map(([k,x])=>`nível ${k}: ${x}%`).join(" · ")} — quadro a quadro sobre a amostra, fatores declarados constantes.</div>`:""}
+    <div class="alert" style="margin-top:8px">Ação recomendada (típica): <b>${rT.acao}</b>${rT.final!==rP.final?` · na postura de pico: <b>${rP.acao}</b>`:""}. Escore salvo — sairá no laudo.</div>`;
+  salvarSessao();
+});
+
+/* ---------- eventos posturais (definições declaradas) ---------- */
+function detectarEventos(v){
+  const ser=v.analise.serie,passo=v.analise.passo,evs=[];
+  if(!ser||!ser.length)return evs;
+  const runs=(vals,cond,minDur)=>{
+    let n=0,tot=0,mx=0,cur=0;
+    vals.forEach(x=>{
+      if(x!==null&&x!==undefined&&cond(x))cur+=passo;
+      else{if(cur>=minDur){n++;tot+=cur;if(cur>mx)mx=cur;}cur=0;}
+    });
+    if(cur>=minDur){n++;tot+=cur;if(cur>mx)mx=cur;}
+    return{n,tot:+tot.toFixed(1),mx:+mx.toFixed(1)};
+  };
+  const serieDe=id=>mediana3(ser.map(q=>{const a=q.ang[id];return a===undefined?null:a;}));
+  [["E","esquerdo"],["D","direito"]].forEach(([L,nm])=>{
+    if(v.meta.postura==="pe"&&mensuravel(SEGMAP["joelho"+L],v.meta).ok){
+      const r=runs(serieDe("joelho"+L),x=>x>=90,1);
+      if(r.n)evs.push({tipo:"Agachamento profundo (joelho ≥90° por ≥1 s, em pé)",lado:nm,n:r.n,tot:r.tot,mx:r.mx});
+    }
+    if(mensuravel(SEGMAP["ombro"+L],v.meta).ok){
+      const sv=serieDe("ombro"+L);
+      let r=runs(sv,x=>x>=90,1);
+      if(r.n)evs.push({tipo:"Braço acima do ombro (elevação ≥90° por ≥1 s)",lado:nm,n:r.n,tot:r.tot,mx:r.mx});
+      r=runs(sv,x=>x>=45&&x<90,4);
+      if(r.n)evs.push({tipo:"Alcance sustentado (elevação 45–90° por ≥4 s)",lado:nm,n:r.n,tot:r.tot,mx:r.mx});
+    }
+  });
+  return evs;
+}
+
+/* ---------- sugestão de método (regras declaradas; não sai no laudo) ---------- */
+let sugestao=null;
+el("btnSugerir").addEventListener("click",()=>{
+  const usaveis=videos.filter(v=>v.analise&&(v.analise.status!=="reprovado"||v.incluir));
+  if(!usaveis.length){el("sugOut").innerHTML='<div class="alert stop">Analise e consolide vídeos antes.</div>';return;}
+  let durTot=0,durSent=0;
+  usaveis.forEach(v=>{const d=v.meta.t1-v.meta.t0;durTot+=d;if(v.meta.postura==="sentado")durSent+=d;});
+  const pctSent=durTot?100*durSent/durTot:0;
+  const doseSeg=id=>{let n=0,den=0;usaveis.forEach(v=>{const d=v.analise.porSeg[id];if(d&&d.mensuravel){n+=d.f2s+d.f3s;den+=(v.meta.t1-v.meta.t0);}});return den?100*n/den:null;};
+  const movMax=ids=>{let m=0;usaveis.forEach(v=>ids.forEach(id=>{const d=v.analise.porSeg[id];if(d&&d.mensuravel&&d.mov_min>m)m=d.mov_min;}));return m;};
+  let estMax=0;usaveis.forEach(v=>Object.values(v.analise.porSeg).forEach(d=>{if(d.mensuravel&&d.imobMax>estMax)estMax=d.imobMax;}));
+  const pernaDose=Math.max(doseSeg("joelhoE")||0,doseSeg("joelhoD")||0);
+  const rep=movMax(["ombroE","ombroD","cotoveloE","cotoveloD"]);
+  const carga=parseInt(el("sugCarga").value),info=el("sugInfo").value==="1";
+  const just=[],comp=[];let principal;
+  if(carga===2){
+    principal="NIOSH (equação de levantamento)";
+    just.push("levantamento manual frequente declarado — a equação NIOSH é o instrumento próprio para o limite de peso recomendado");
+    comp.push("REBA para a componente postural de corpo inteiro");
+  }else if(pctSent>=60&&carga===0){
+    if(info){
+      principal="ROSA (posto informatizado)";
+      just.push(`posto informatizado com postura sentada em ${pctSent.toFixed(0)}% do tempo analisado — o ROSA é o método específico do posto de escritório (mobiliário, periféricos e durações, em checklist do avaliador)`);
+      comp.push("RULA para a carga postural dos membros superiores — subsidiado pela tabela de ângulos deste instrumento");
+    }else{
+      principal="RULA";
+      just.push(`postura sentada em ${pctSent.toFixed(0)}% do tempo analisado, sem carga relevante — método de membros superiores`);
+    }
+  }else{
+    principal="REBA";
+    just.push(`trabalho ${pctSent<40?"predominantemente em pé":"misto (sentado/em pé)"}${carga===1?", com manuseio de carga declarado":""} — método de corpo inteiro`);
+    if(pernaDose>10)just.push(`membros inferiores com ${pernaDose.toFixed(0)}% do tempo analisado fora da faixa verde`);
+  }
+  if(rep>=8)comp.push(`avaliar triagem de repetitividade (OCRA) — ${rep.toFixed(1)} inversões/min de ângulo medidas em membros superiores (amplitude ≥5°, série filtrada); o OCRA propriamente conta ações técnicas das mãos, que este instrumento não vê`);
+  if(estMax>=240)comp.push(`ISO 11226 como referência complementar — episódio estático contínuo de ${(estMax/60).toFixed(1)} min na medição`);
+  sugestao={principal,complementares:comp,justificativas:just,
+    medidas:{pctSentado:+pctSent.toFixed(0),dosePerna:+pernaDose.toFixed(0),repMovMin:+rep.toFixed(1),maiorEpisodio_s:+estMax.toFixed(1)},
+    carga_declarada:carga,posto_informatizado:info};
+  el("sugOut").innerHTML=`<div class="alert info" style="margin-top:10px"><b>Método principal sugerido: ${principal}.</b><br>${just.map(j=>"• "+j).join("<br>")}${comp.length?`<br><b>Complementares:</b><br>${comp.map(x=>"• "+x).join("<br>")}`:""}<br><span style="opacity:.8">Sugestão por regras declaradas sobre as medições e as declarações acima. A escolha do método é decisão do responsável técnico — esta sugestão não sai no laudo.</span></div>`;
+  salvarSessao();
+});
+
+/* ---------- pacote e laudo ---------- */
+function montarPack(){
+  return{instrumento:"voaseg-analise-postural-video",versao:"6.9.5",gerado_em:new Date().toISOString(),
+    processamento:{modelo:"híbrido — BlazePose GHUM full (tronco e pescoço, 3D monocular) + MoveNet Thunder (membros, 2D no plano de captura)",projecao:"3D monocular",
+      filtros:{mediana_janela:3,histerese_amostras:2,permanencia_estatica_s:4},
+      confianca_minima:parseFloat(el("conf").value),
+      angulo_com_sinal:"flexão positiva; extensão negativa, contabilizada à parte"},
+    parametros_faixas:SEGMENTOS.map(s=>({id:s.id,nome:s.nome,tipo:s.tipo,lado:s.lado,
+      observacao:s.id==="tronco_lat"?"estimativa 3D monocular":"",
+      limite1:s.l1,limite2:s.l2,ext1:(s.sinal?s.e1:null),ext2:(s.sinal?s.e2:null),origemExt:s.origemExt||"",
+      leitura:s.tipo==="zona"?"zona neutra entre limite1 e limite2; fora = faixa 2":"faixa 2 ≥ limite1; faixa 3 ≥ limite2",
+      origem:s.origem})),
+    organizacao:{preset_faixas:presetAtual,modo:el("modo").value,producao_real_dia:parseFloat(el("prod").value)||null,
+      tempo_atividade_min:parseFloat(el("ativ").value)||null,jornada_min:parseFloat(el("jorn").value)||null},
+    videos:videos.filter(v=>v.analise).map(v=>({
+      arquivo:v.nome,sha256:v.hash,rotulo:v.meta.rotulo,plano_declarado:v.meta.plano,
+      lado_proximo_camera:v.meta.plano==="sagital"?v.meta.lado:null,
+      postura_declarada:v.meta.postura||"pe",
+      trava_trabalhador:v.meta.roi||null,
+      abd:v.analise.abd||null,
+      extras:v.analise.extras||null,
+      eventos:(v.analise.eventos||[]),
+      fotos:(v.analise.fotos||[]),
+      bloco:v.meta.bloco,horario:v.meta.hora,trecho_s:[v.meta.t0,v.meta.t1],amostras_por_s:v.meta.fps,
+      ciclos:v.meta.ciclos,minutos_representados:v.meta.representa,tarefa:v.meta.tarefa||null,
+      duracao_real_min:v.meta.durReal,calibracao:v.calib,
+      conferencia_escala:v.analise.qual.escala,qualidade:v.analise.qual,
+      status:v.analise.status,motivos:v.analise.motivos,
+      incluido:v.analise.status!=="reprovado"||v.incluir,
+      inclusao_forcada:v.analise.status==="reprovado"&&v.incluir,
+      dose_por_segmento:v.analise.porSeg,serie_temporal:v.analise.serie})),
+    frequencias:freqMap,consolidado,reba:rebaState,rula:rulaState,sugestao_metodo:sugestao,
+    aviso:"Exposição angular medida por visão computacional 2D. Segmentos não mensuráveis no plano/lado filmado são excluídos, não zerados. Não contém escore de ferramenta observacional, classificação de risco nem juízo de conformidade."};
+}
+function baixar(nome,txt,tipo){const b=new Blob([txt],{type:tipo});const a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download=nome;a.click();URL.revokeObjectURL(a.href);}
+el("btnJson").addEventListener("click",()=>baixar("voaseg_postura_video.json",JSON.stringify(montarPack(),null,1),"application/json"));
+
+function fmtN(x){return(x===null||x===undefined||x==="")?"—":String(x).replace(".",",");}
+function identForm(){return{empresa:el("idEmpresa").value,setor:el("idSetor").value,ghe:el("idGhe").value,
+  aval:el("idAval").value,reg:el("idReg").value,data:el("idData").value||"—"};}
+
+function montarLaudo(pack,ident){
+  /* numeração das seções é reatribuída ao final */
+  const c=pack.consolidado||{},vids=(pack.videos||[]).filter(v=>v.incluido!==false);
+  const modo=(pack.organizacao||{}).modo||c.modo;
+  let tabela="",achados=[];
+  if(modo==="continuo"&&c.linhas){
+    tabela='<table><thead><tr><th>Segmento</th><th>Critério</th><th>Crítico/dia</th><th>Atenção/dia</th><th>Extensão/dia (já incluída)</th><th>% jornada</th><th>Maior permanência em faixa</th><th>Permanências ≥4 s</th><th>Maior imobilidade</th></tr></thead><tbody>'+
+      c.linhas.map(L=>`<tr><td>${L.segmento}</td><td>${L.criterio}</td><td>${fmtN(L.dia_min)} min</td>
+        <td>${L.tipo==="zona"?"—":fmtN(L.dia2_min)+" min"}</td><td>${L.extensao_min?fmtN(L.extensao_min)+" min":"—"}</td>
+        <td>${fmtN(L.pctJornada)}%</td><td>${fmtN(L.maiorEpisodio_s)} s</td><td>${fmtN(L.episodios4s_filmados)}</td><td>${L.maiorImobilidade_s?fmtN(L.maiorImobilidade_s)+" s":"—"}</td></tr>`).join("")+'</tbody></table>';
+    achados=c.linhas.filter(L=>L.dia_min>0).sort((a,b)=>b.dia_min-a.dia_min).slice(0,4)
+      .map(L=>`<li><b>${L.segmento}:</b> ${fmtN(L.dia_min)} min/dia em faixa crítica (${fmtN(L.pctJornada)}% da jornada); ${fmtN(L.episodios4s_filmados)} permanência(s) contínua(s) em faixa ≥4 s no material filmado, a maior com ${fmtN(L.maiorEpisodio_s)} s${L.maiorImobilidade_s?`; maior imobilidade do segmento: ${fmtN(L.maiorImobilidade_s)} s`:""}.</li>`);
+    const jornA=(pack.organizacao||{}).jornada_min||0;
+    c.linhas.forEach(L=>{
+      if(L.tipo!=="zona"&&jornA&&L.dia2_min>0.25*jornA)
+        achados.push(`<li><b>${L.segmento}:</b> ${fmtN(L.dia2_min)} min/dia em faixa de atenção (${fmtN(+(100*L.dia2_min/jornA).toFixed(1))}% da jornada) — exposição intermediária predominante.</li>`);
+      if(L.extensao_min&&jornA&&L.extensao_min>0.05*jornA)
+        achados.push(`<li><b>${L.segmento} — extensão:</b> ${fmtN(L.extensao_min)} min/dia em extensão (${fmtN(+(100*L.extensao_min/jornA).toFixed(1))}% da jornada) — pontua nos métodos observacionais conforme a faixa de extensão declarada na Seção 7; magnitude na tabela de ângulos.</li>`);
+    });
+    if(c.blocos_comp&&c.blocos_comp.length){
+      const bls=Object.keys(c.blocos_comp[0].por);
+      tabela+=`<h3>Comparação entre blocos do turno — % do tempo analisado fora da faixa verde</h3><table><thead><tr><th>Segmento</th>${bls.map(b=>`<th>${b}</th>`).join("")}</tr></thead><tbody>${c.blocos_comp.map(x=>`<tr><td>${x.segmento}</td>${bls.map(b=>`<td>${x.por[b]===null?"—":fmtN(x.por[b])+"%"}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="meta">Diferenças relevantes entre blocos podem indicar efeito de fadiga, variação de tarefa ou de amostragem — interpretação do avaliador.</p>`;
+    }
+  }else if(modo==="ciclico"&&c.linhas){
+    tabela='<table><thead><tr><th>Segmento</th><th>Critério</th><th>Dose/ciclo</th><th>Faixa entre vídeos</th><th>Projeção diária</th><th>% jornada</th></tr></thead><tbody>'+
+      c.linhas.map(L=>`<tr><td>${L.segmento}</td><td>${L.criterio}</td><td>${fmtN(L.doseCiclo_s)} s</td>
+        <td>${L.faixaCiclo_s?fmtN(L.faixaCiclo_s[0])+"–"+fmtN(L.faixaCiclo_s[1])+" s":"—"}</td>
+        <td>${fmtN(L.projDia_min)} min</td><td>${fmtN(L.pctJornada)}%</td></tr>`).join("")+'</tbody></table>';
+    achados=c.linhas.filter(L=>L.projDia_min>0).sort((a,b)=>b.projDia_min-a.projDia_min).slice(0,4)
+      .map(L=>`<li><b>${L.segmento}:</b> projeção de ${fmtN(L.projDia_min)} min/dia em condição crítica (${fmtN(L.pctJornada)}% da jornada), sobre a produção real informada.</li>`);
+  }else if(c.fichas){
+    tabela=c.fichas.map(F=>{
+      const rows=Object.entries(F.dose||{}).filter(([id,d])=>d.ocorr_min>0)
+        .map(([id,d])=>`<tr><td>${(pack.parametros_faixas.find(p=>p.id===id)||{}).nome||id}</td><td>${d.criterio}</td><td>${fmtN(d.ocorr_min)} min</td><td>${fmtN(d.episodioMax_s)} s</td><td>${d.semana_min!==null?fmtN(d.semana_min)+" min":"—"}</td></tr>`).join("");
+      return`<h3>${F.tarefa}</h3><p class="meta">${F.video} · ${F.plano==="frontal"?"frontal":"lado "+(F.lado==="D"?"direito":"esquerdo")} · duração real ${fmtN(F.duracaoRealMin)} min${F.fonteRegistrada?` · frequência ${fmtN(F.freqSemana)}×/semana (${F.fonteTipo}: ${F.fonteDesc})`:" · <b>sem fonte de frequência</b>"}</p>
+      <table><thead><tr><th>Segmento</th><th>Critério</th><th>Por ocorrência</th><th>Maior episódio</th><th>Por semana</th></tr></thead><tbody>${rows||'<tr><td colspan="5">sem tempo fora do verde</td></tr>'}</tbody></table>`;}).join("");
+    achados=['<li>Exposição de perfil episódico, por tarefa — ver fichas. Sem composição de "dia típico", por decisão metodológica.</li>'];
+  }
+  const nm=(c.naoMedidos||[]);
+  const pr=pack.processamento||{},fl=pr.filtros||{};
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Laudo — análise postural por vídeo</title><style>
+@page{size:A4;margin:16mm}
+body{font-family:Arial,Helvetica,sans-serif;color:#1a2430;margin:0;font-size:12.5px;line-height:1.5}
+.top{background:#0D1B2A;color:#F2F1EC;padding:18px 22px;border-bottom:4px solid #C9A84C}
+.top .b{font-size:11px;letter-spacing:.28em;color:#C9A84C}
+h1{margin:6px 0 0;font-size:20px;font-weight:600}
+main{padding:18px 22px}
+h2{font-size:14px;color:#0D1B2A;border-bottom:2px solid #C9A84C;padding-bottom:4px;margin:22px 0 10px}
+h3{font-size:13px;margin:14px 0 4px;color:#0D1B2A}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
+th,td{border:1px solid #cfd6dd;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#EFF2F5;color:#0D1B2A}
+.stamp{display:inline-block;border:2px solid #BA7517;color:#BA7517;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;margin:6px 0;font-weight:700}
+.aviso{border-left:4px solid #BA7517;background:#FBF4E4;padding:8px 12px;margin:8px 0}
+.nota{border-left:4px solid #0D1B2A;background:#F2F4F6;padding:8px 12px;margin:8px 0}
+ul{margin:6px 0 6px 18px;padding:0}
+.meta{color:#5a6672;font-size:11.5px;margin:2px 0 6px}
+.sig{margin-top:44px;text-align:center}
+.sig .l{border-top:1px solid #1a2430;width:340px;margin:0 auto;padding-top:6px}
+.pbtn{position:fixed;top:12px;right:12px;padding:10px 16px;background:#C9A84C;border:none;font-weight:700;cursor:pointer}
+@media print{.pbtn{display:none}}
+</style></head><body>
+<button class="pbtn" onclick="window.print()">Imprimir / salvar PDF</button>
+<div class="top"><div class="b">VOASEG ENGENHARIA · SEGURANÇA E SAÚDE OCUPACIONAL</div>
+<h1>Relatório de análise postural por vídeo</h1>
+<div style="font-size:11.5px;margin-top:4px;color:#c8d2db">Instrumento ${pack.instrumento} v${pack.versao} · laudo gerado em ${new Date().toLocaleString("pt-BR")}</div></div>
+<main>
+<h2>1. Identificação</h2>
+<table><tbody>
+<tr><th style="width:24%">Empresa</th><td>${ident.empresa||"—"}</td><th style="width:20%">Setor / unidade</th><td>${ident.setor||"—"}</td></tr>
+<tr><th>GHE / função</th><td>${ident.ghe||"—"}</td><th>Data da avaliação</th><td>${ident.data}</td></tr>
+<tr><th>Avaliador</th><td>${ident.aval||"—"}</td><th>Registros</th><td>${ident.reg||"—"}</td></tr>
+<tr><th>Organização do trabalho</th><td colspan="3">${modo==="continuo"?"Contínua na mesma atividade":modo==="ciclico"?"Cíclica":"Tarefas variadas"} · jornada ${fmtN((pack.organizacao||{}).jornada_min)} min${modo==="continuo"?" · tempo na atividade "+fmtN((pack.organizacao||{}).tempo_atividade_min)+" min":""}${modo==="ciclico"?" · produção real "+fmtN((pack.organizacao||{}).producao_real_dia)+" ciclos/dia":""}</td></tr>
+</tbody></table>
+${c.amostraUnica?'<div class="stamp">amostra única · resultado de triagem</div>':""}
+${(c.avisos||[]).map(a=>`<div class="aviso">${a}</div>`).join("")}
+<h2>2. Principais achados</h2>
+<ul>${achados.join("")||"<li>Sem tempo em faixa crítica nos segmentos avaliados.</li>"}</ul>
+${nm.length?`<div class="nota"><b>Segmentos não avaliados:</b> ${nm.map(x=>`${x.nome} (${x.motivo})`).join(" · ")}. A ausência decorre do plano e do lado filmados, e <b>não</b> significa adequação postural desses segmentos.</div>`:""}
+<h2>3. Resultado consolidado</h2>
+${tabela||"<p>Sem consolidação disponível.</p>"}
+${(function(){const fotos=vids.flatMap(v=>(v.fotos||[]).map(f=>({f,video:v.rotulo||v.arquivo})));
+  if(!fotos.length)return"";
+  return `<h3>Evidências fotográficas — postura típica dos segmentos críticos</h3><div style="display:flex;flex-wrap:wrap;gap:10px">${
+    fotos.map(x=>`<figure style="margin:0;width:48%"><img src="${x.f.dataUrl}" style="width:100%;border:1px solid #cfd6dd"><figcaption class="meta">${x.f.nome} — postura típica de ${x.f.angulo<0?"extensão "+fmtN(-x.f.angulo):fmtN(x.f.angulo)}° (média do período ${x.f.media!==undefined?fmtN(x.f.media):"—"}°), em t=${fmtN(x.f.t)} s · ${x.video}</figcaption></figure>`).join("")
+  }</div><p class="meta">Quadros extraídos automaticamente no instante em que o ângulo (série filtrada) mais se aproxima da média do período — o valor de transposição aos métodos observacionais. Os picos constam na tabela de ângulos medidos. Cores: verde = faixa 1 · amarelo = faixa 2 · vermelho = faixa 3 · tracejado cinza = segmento não medido neste vídeo. O rosto é descaracterizado quando a opção está ativa.</p>`;})()}
+${(function(){
+  const rows=[];
+  vids.forEach(v=>{
+    const d=v.dose_por_segmento||{};
+    (pack.parametros_faixas||[]).forEach(p=>{
+      const x=d[p.id];
+      if(x&&x.mensuravel&&x.media!==null)
+        rows.push(`<tr><td>${v.rotulo||v.arquivo}</td><td>${p.nome}</td><td>${fmtN(x.media)}°</td><td>${fmtN(x.p95)}°</td><td>${fmtN(x.max)}°</td><td>${x.extensao_s?fmtN(+(x.extensao_s/60).toFixed(1))+" min":"—"}</td><td>${(x.mov_min!==null&&x.mov_min!==undefined)?fmtN(x.mov_min):"—"}</td><td>${(x.vel_p95!==null&&x.vel_p95!==undefined)?fmtN(x.vel_p95):"—"}</td></tr>`);
+      if(x&&x.mensuravel&&x.ext_media)
+        rows.push(`<tr><td>${v.rotulo||v.arquivo}</td><td>${p.nome.replace(" — flexão","")} — extensão (magnitude)</td><td>${fmtN(x.ext_media)}°</td><td>—</td><td>${fmtN(x.ext_max)}°</td><td>${fmtN(+(x.extensao_s/60).toFixed(1))} min</td><td>—</td><td>—</td></tr>`);
+    });
+    const ab=v.abd||{};
+    [["D","Braço direito — abdução (estimativa 3D)"],["E","Braço esquerdo — abdução (estimativa 3D)"]].forEach(([L,nm])=>{
+      const x=ab[L];
+      if(x&&x.n>0)rows.push(`<tr><td>${v.rotulo||v.arquivo}</td><td>${nm}</td><td>${fmtN(x.media)}°</td><td>${fmtN(x.p95)}°</td><td>${fmtN(x.max)}°</td><td>—</td><td>—</td><td>—</td></tr>`);
+    });
+    const ex=v.extras||{};
+    [["D","Punho direito — desvio do alinhamento (estimativa 3D)"],["E","Punho esquerdo — desvio do alinhamento (estimativa 3D)"]].forEach(([L,nm])=>{
+      const x=ex["punho"+L];
+      if(x&&x.n>0)rows.push(`<tr><td>${v.rotulo||v.arquivo}</td><td>${nm}</td><td>${fmtN(x.media)}°</td><td>${fmtN(x.p95)}°</td><td>${fmtN(x.max)}°</td><td>—</td><td>—</td><td>—</td></tr>`);
+    });
+    if(ex.troncoRot&&ex.troncoRot.n>0)
+      rows.push(`<tr><td>${v.rotulo||v.arquivo}</td><td>Tronco — rotação (estimativa 3D)</td><td>${fmtN(ex.troncoRot.media)}°</td><td>${fmtN(ex.troncoRot.p95)}°</td><td>${fmtN(ex.troncoRot.max)}°</td><td>—</td><td>—</td><td>—</td></tr>`);
+  });
+  return rows.length?`<h2>4. Ângulos medidos — subsídio à pontuação RULA/REBA</h2>
+<table><thead><tr><th>Vídeo</th><th>Segmento</th><th>Média</th><th>P95</th><th>Pico</th><th>Extensão acumulada</th><th>Mov./min</th><th>Vel. P95 (°/s)</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+<p class="meta">Média, percentil 95 e pico da flexão medida no período amostrado; a extensão é contabilizada à parte. A abdução do braço e a inclinação lateral do tronco são estimativas 3D monoculares, de caráter informativo. A postura a pontuar nos métodos observacionais (típica e de pico) é escolha do avaliador, conforme duração, frequência e desvio. ${el("sugInfo")&&el("sugInfo").value==="1"?"Em postos informatizados, esta tabela subsidia também a componente postural do ROSA; mobiliário, periféricos e durações são levantados pelo avaliador em checklist próprio.":""} O punho não é medido pelo instrumento — nos escores REBA/RULA ele é declarado pelo avaliador. "Mov./min" conta inversões de direção do ângulo com amplitude mínima de 5° na série filtrada; a velocidade angular é calculada entre amostras consecutivas. O desvio do punho e a rotação do tronco são estimativas 3D monoculares informativas — o desvio do punho não distingue flexão, extensão ou desvio lateral. Grandezas informativas não geram contagem de movimento nem velocidade angular, para não computar o próprio ruído da estimativa. Não há limiar de movimentos por minuto ou de velocidade angular em RULA, REBA ou ISO 11226: são indicadores de apoio, sem faixa de risco — REBA e RULA consideram atividade repetitiva acima de 4 movimentos por minuto.</p>`:"";
+})()}
+${(function(){
+  const rows=[];
+  vids.forEach(v=>(v.eventos||[]).forEach(e=>rows.push(`<tr><td>${v.rotulo||v.arquivo}</td><td>${e.tipo}</td><td>${e.lado}</td><td>${e.n}</td><td>${fmtN(e.tot)} s</td><td>${fmtN(e.mx)} s</td></tr>`)));
+  return rows.length?`<h2>5. Eventos posturais identificados</h2><table><thead><tr><th>Vídeo</th><th>Evento</th><th>Lado</th><th>Ocorrências</th><th>Tempo total</th><th>Maior duração</th></tr></thead><tbody>${rows.join("")}</tbody></table><p class="meta">Eventos detectados na série filtrada, com a definição e a permanência mínima declaradas no próprio nome do evento. Contagem restrita ao material filmado, sem extrapolação para a jornada.</p>`:"";
+})()}
+${(function(){
+  const rb=pack.reba;
+  if(!rb||!rb.resultado)return"";
+  const m=rb.mods||{},rT=rb.resultado.tipica,rP=rb.resultado.pico,dist=rb.resultado.distribuicao;
+  const aT=rb.angulos.tipica,aP=rb.angulos.pico;
+  const fA=a=>a<0?"ext "+fmtN(-a)+"°":fmtN(a)+"°";
+  const mods=[m.troncoGiro&&"tronco rotacionado/inclinado",m.pescGiro&&"cabeça rotacionada/inclinada",
+    m.bracoAbd&&"braço abduzido/rotacionado",m.ombroElev&&"ombro elevado",m.bracoApoio&&"braço apoiado (−1)",
+    m.punhoDesvio&&"punho com desvio/torção",m.brusca&&"força brusca",m.estatico&&"estático >1 min",
+    m.repetitivo&&"repetitivo >4×/min",m.instavel&&"mudanças bruscas/instável"].filter(Boolean);
+  return `<h2>5. REBA — Rapid Entire Body Assessment</h2>
+<p>Aplicado ao lado <b>${rb.lado==="D"?"direito":"esquerdo"}</b>, a partir dos ângulos medidos e dos fatores declarados pelo avaliador. Método conforme ${rb.referencia} Avaliação sobre posturas amostradas a intervalos regulares, considerando o tempo de permanência, conforme previsto pelo método.</p>
+<table><thead><tr><th>Postura</th><th>Tronco</th><th>Pescoço</th><th>Braço</th><th>Antebraço</th><th>Punho*</th><th>Escore A</th><th>Escore B</th><th>C</th><th>REBA</th><th>Nível de ação</th></tr></thead><tbody>
+<tr><td>Típica (média do período)</td><td>${fA(aT.tronco)}</td><td>${fA(aT.pesc)}</td><td>${fA(aT.braco)}</td><td>${fmtN(aT.anteb)}°</td><td>${fmtN(aT.punho)}°</td><td>${rT.scoreA}</td><td>${rT.scoreB}</td><td>${rT.C}</td><td><b>${rT.final}</b></td><td>Nível ${rT.nivel} — risco ${rT.risco}: ${rT.acao}</td></tr>
+<tr><td>De pico (P95)</td><td>${fA(aP.tronco)}</td><td>${fA(aP.pesc)}</td><td>${fA(aP.braco)}</td><td>${fmtN(aP.anteb)}°</td><td>${fmtN(aP.punho)}°</td><td>${rP.scoreA}</td><td>${rP.scoreB}</td><td>${rP.C}</td><td><b>${rP.final}</b></td><td>Nível ${rP.nivel} — risco ${rP.risco}: ${rP.acao}</td></tr>
+</tbody></table>
+${dist?`<p><b>Distribuição do tempo por nível de ação</b> (quadro a quadro sobre a amostra, fatores declarados constantes): ${Object.entries(dist).filter(([k,x])=>x>0).map(([k,x])=>"nível "+k+": "+fmtN(x)+"%").join(" · ")}.</p>`:""}
+<p class="meta">* Punho e fatores não visuais declarados pelo avaliador: ${mods.length?mods.join("; "):"nenhum modificador marcado"}; pernas ${m.pernas===1?"com apoio bilateral/sentado":"com apoio unilateral ou instável"}${m.joelho?"; flexão de joelho "+(m.joelho===1?"30–60°":">60°"):""}; carga ${["< 5 kg","5–10 kg","> 10 kg"][m.carga]}; pega ${["boa","regular","ruim","inaceitável"][m.pega]}.</p>`;
+})()}
+${(function(){
+  const rl=pack.rula;
+  if(!rl||!rl.resultado)return"";
+  const m=rl.mods||{},rT=rl.resultado.tipica,rP=rl.resultado.pico,dist=rl.resultado.distribuicao;
+  const aT=rl.angulos.tipica,aP=rl.angulos.pico;
+  const fA=a=>a<0?"ext "+fmtN(-a)+"°":fmtN(a)+"°";
+  const mods=[m.sentado&&"sentado com bom apoio (tronco = 1)",m.ombroElev&&"ombro elevado",m.abd&&"braço abduzido/rotacionado",
+    m.apoio&&"braço apoiado (−1)",m.antebLado&&"antebraço cruzando a linha média ou para o lado",
+    m.punhoDesvio&&"punho com desvio radial/ulnar",m.pescRot&&"cabeça rotacionada",m.pescIncl&&"cabeça inclinada",
+    m.troncoRot&&"tronco rotacionado",m.troncoIncl&&"tronco inclinado",
+    m.estatico&&"estático >1 min",m.repetitivo&&"repetitivo >4×/min"].filter(Boolean);
+  return `<h2>6. RULA — Rapid Upper Limb Assessment</h2>
+<p>Aplicado ao lado <b>${rl.lado==="D"?"direito":"esquerdo"}</b>, a partir dos ângulos medidos e dos fatores declarados pelo avaliador. Método conforme ${rl.referencia} Avaliação sobre posturas amostradas a intervalos regulares, considerando o tempo de permanência, conforme previsto pelo método.</p>
+<table><thead><tr><th>Postura</th><th>Braço</th><th>Antebraço</th><th>Punho*</th><th>Pescoço</th><th>Tronco</th><th>C</th><th>D</th><th>RULA</th><th>Nível de ação</th></tr></thead><tbody>
+<tr><td>Típica (média do período)</td><td>${fA(aT.braco)}</td><td>${fmtN(aT.anteb)}°</td><td>${fmtN(aT.punho)}°</td><td>${fA(aT.pesc)}</td><td>${fA(aT.tronco)}</td><td>${rT.C}</td><td>${rT.D}</td><td><b>${rT.final}</b></td><td>Nível ${rT.nivel} — ${rT.risco}: ${rT.acao}</td></tr>
+<tr><td>De pico (P95)</td><td>${fA(aP.braco)}</td><td>${fmtN(aP.anteb)}°</td><td>${fmtN(aP.punho)}°</td><td>${fA(aP.pesc)}</td><td>${fA(aP.tronco)}</td><td>${rP.C}</td><td>${rP.D}</td><td><b>${rP.final}</b></td><td>Nível ${rP.nivel} — ${rP.risco}: ${rP.acao}</td></tr>
+</tbody></table>
+${dist?`<p><b>Distribuição do tempo por nível de ação</b> (quadro a quadro sobre a amostra, fatores declarados constantes): ${Object.entries(dist).filter(([k,x])=>x>0).map(([k,x])=>"nível "+k+": "+fmtN(x)+"%").join(" · ")}.</p>`:""}
+<p class="meta">* Punho, torção (${m.torcao===2?"extrema":"média"}) e fatores não visuais declarados pelo avaliador: ${mods.length?mods.join("; "):"nenhum modificador marcado"}; pernas ${m.pernas===1?"apoiadas com peso simétrico":"sem apoio ou assimétricas"}; carga ${["< 2 kg intermitente","2–10 kg intermitente","2–10 kg estática/repetitiva ou >10 kg intermitente","> 10 kg estática/repetitiva ou força brusca"][m.carga]}.</p>`;
+})()}
+<h2>7. Base amostral</h2>
+<table><thead><tr><th>Vídeo</th><th>Plano</th><th>Lado</th><th>Postura</th><th>Bloco</th><th>Horário</th><th>Trecho (s)</th><th>Detecção</th><th>Escala</th><th>SHA-256</th></tr></thead><tbody>
+${vids.map(v=>`<tr><td>${v.rotulo||v.arquivo||"—"}</td><td>${v.plano_declarado||"—"}</td><td>${v.lado_proximo_camera==="D"?"direito":v.lado_proximo_camera==="E"?"esquerdo":"—"}</td><td>${v.postura_declarada==="sentado"?"sentado":"em pé"}</td><td>${v.bloco||"—"}</td><td>${v.horario||"—"}</td><td>${(v.trecho_s||[]).join(" – ")}</td><td>${v.qualidade?v.qualidade.detPct+"%":"—"}</td><td>${v.conferencia_escala?(v.conferencia_escala.plausivel?"conferência interna: plausível":"conferência interna: não passou"):"não utilizada"}</td><td style="font-family:monospace;font-size:10px">${(v.sha256||"").slice(0,16)}…</td></tr>`).join("")}
+</tbody></table>
+<p class="meta">A conferência de escala é verificação interna do instrumento e não condiciona a validade dos ângulos, que independem dela.</p>
+<h2>8. Parâmetros angulares adotados</h2>
+<table><thead><tr><th>Segmento</th><th>Faixas</th><th>Observação</th><th>Origem declarada</th></tr></thead><tbody>
+${(pack.parametros_faixas||[]).map(p=>{
+  const base=`<tr><td>${p.nome}</td><td>${p.tipo==="zona"?"zona neutra "+p.limite1+"–"+p.limite2+"°":"faixa 2 ≥ "+p.limite1+"° · faixa 3 ≥ "+p.limite2+"°"}</td><td>${p.observacao||"—"}</td><td>${p.origem||"critério do avaliador (não declarado)"}</td></tr>`;
+  if(p.ext1===null||p.ext1===undefined)return base;
+  const f2=p.ext1===0?"qualquer extensão":"extensão ≥ "+p.ext1+"°";
+  const f3=(p.ext2===null||p.ext2===undefined||p.ext2>=999)?"não atinge faixa 3":(p.ext2===0?"qualquer extensão":"extensão ≥ "+p.ext2+"°");
+  return base+`<tr><td>${p.nome} — extensão</td><td>faixa 2: ${f2} · faixa 3: ${f3}</td><td>ângulo negativo</td><td>${p.origemExt||"critério do avaliador (não declarado)"}</td></tr>`;
+}).join("")}
+</tbody></table>
+<h2>9. Método e limitações</h2>
+<p>Ângulos articulares medidos por visão computacional (modelo ${pr.modelo||"—"}) sobre as amostras relacionadas na base amostral. Os ângulos são calculados no espaço tridimensional a partir de landmarks 3D estimados monocularmente e decompostos no referencial do próprio tronco; os ângulos de antebraço e perna são medidos em duas dimensões, no plano de captura, por detector dedicado aos membros. Tratamento de sinal declarado: mediana móvel de ${fl.mediana_janela||3} amostras, histerese de ${fl.histerese_amostras||2} amostras na troca de faixa, permanência estática mínima de ${fl.permanencia_estatica_s||4} s e confiança mínima de ponto ${fmtN(pr.confianca_minima)}. Pontos abaixo da confiança mínima geram ausência de leitura, nunca valor zero. Episódio estático é definido como permanência contínua na mesma faixa angular por 4 s ou mais (com histerese de 2 amostras) — critério de permanência em faixa, e não de imobilidade absoluta do segmento. A flexão é medida com sinal positivo; a extensão (ângulo negativo) é classificada em faixa própria, declarada por segmento na Seção 7, e não é tratada como postura neutra — o tempo em extensão já está computado nas faixas, sendo a coluna própria apenas o detalhamento. Além da permanência contínua em faixa, é medida a imobilidade do segmento — corrida contínua com amplitude angular inferior a 5°, independentemente da faixa —, que é o critério de postura estática dos métodos observacionais e o que alimenta o acréscimo por atividade muscular estática. A tolerância de neutro adotada na pontuação REBA/RULA do tronco, do pescoço e do punho é de 2°, critério do responsável técnico. A profundidade monocular é estimada, não medida: grandezas dominadas pelo eixo de profundidade — inclinação lateral em captura de lado, abdução do braço, desvio do punho e rotação do tronco — têm exatidão menor e são tratadas como estimativas informativas. Nos membros, cada vídeo mede apenas o lado próximo à câmera; segmentos excluídos são listados com o motivo, nunca zerados. O instrumento mede tempo de permanência em faixas angulares definidas e declaradas pelo avaliador; <b>não constitui, por si, aplicação de ROSA ou de outra ferramenta observacional e não declara conformidade</b>; quando as seções REBA ou RULA estão presentes, os escores são calculados conforme os métodos publicados (Hignett &amp; McAtamney, 2000; McAtamney &amp; Corlett, 1993), aplicados a posturas amostradas a intervalos regulares com consideração do tempo de permanência, a partir dos ângulos medidos e dos fatores não visuais declarados pelo avaliador. Fatores não visuais — força, carga manipulada, pega, vibração, pausas, mobiliário e condições ambientais — não são medidos por este instrumento e devem ser levantados pelo avaliador pelos meios próprios. O resultado destina-se a triagem e a subsídio objetivo da avaliação ergonômica conduzida por profissional habilitado, a quem cabe o julgamento final.</p>
+<div class="sig"><div class="l">${ident.aval||""}<br>${ident.reg||""}</div></div>
+</main></body></html>`;
+}
+function abrirLaudo(pack){
+  let html=montarLaudo(pack,identForm());
+  let __n=0;html=html.replace(/<h2>\d+\.\s/g,()=>`<h2>${++__n}. `);
+  const w=window.open("","_blank");
+  if(w){w.document.write(html);w.document.close();}else baixar("laudo_postura_video.html",html,"text/html;charset=utf-8");
+}
+el("btnLaudo").addEventListener("click",()=>{
+  const pack=montarPack();
+  if(!pack.consolidado){el("status").textContent="Consolide a amostra (seção 5) antes de gerar o laudo.";
+    el("consAlerts").innerHTML='<div class="alert stop">Consolide a amostra antes de gerar o laudo.</div>';return;}
+  const faltas=[];
+  if(!el("idEmpresa").value.trim())faltas.push("Empresa");
+  if(!el("idSetor").value.trim())faltas.push("Setor");
+  if(!el("idGhe").value.trim())faltas.push("GHE / função");
+  if(!el("idData").value.trim())faltas.push("Data da avaliação (use a data da FILMAGEM, não a de hoje)");
+  const semOrigem=SEGMENTOS.filter(s=>!s.origem||!s.origem.trim()).length;
+  if(semOrigem)faltas.push(`origem de ${semOrigem} parâmetro(s) angular(es)`);
+  if(faltas.length&&!confirm("Estes campos estão em branco e sairão como \"—\" ou \"não declarado\" no laudo:\n\n• "+faltas.join("\n• ")+"\n\nGerar assim mesmo?"))return;
+  abrirLaudo(pack);
+});
+el("jsonIn").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{abrirLaudo(JSON.parse(r.result));}catch(err){el("status").textContent="JSON inválido: "+err.message;}};
+  r.readAsText(f);e.target.value="";
+});
+el("btnCsv").addEventListener("click",()=>{
+  if(!consolidado)return;let s="";
+  if(consolidado.modo==="ciclico"){
+    s="segmento;criterio;dose_ciclo_s;min_s;max_s;proj_dia_min;pct_jornada;videos\n";
+    consolidado.linhas.forEach(L=>{s+=[L.segmento,L.criterio,L.doseCiclo_s,L.faixaCiclo_s[0],L.faixaCiclo_s[1],L.projDia_min,L.pctJornada??"",L.videos].join(";")+"\n";});
+  }else if(consolidado.modo==="continuo"){
+    s="segmento;criterio;dia_min;atencao_min;extensao_min;pct_jornada;pct_atividade;maior_episodio_s;episodios_4s\n";
+    consolidado.linhas.forEach(L=>{s+=[L.segmento,L.criterio,L.dia_min,L.tipo==="zona"?"":L.dia2_min,L.extensao_min,L.pctJornada??"",L.pctAtividade,L.maiorEpisodio_s,L.episodios4s_filmados].join(";")+"\n";});
+  }else{
+    s="tarefa;video;plano;lado;segmento;criterio;ocorr_min;episodio_max_s;freq_semana;semana_min;fonte\n";
+    consolidado.fichas.forEach(F=>{Object.entries(F.dose).forEach(([id,d])=>{
+      s+=[F.tarefa,F.video,F.plano,F.lado,(SEGMAP[id]||{}).nome||id,d.criterio,d.ocorr_min,d.episodioMax_s,F.freqSemana??"",d.semana_min??"",(F.fonteDesc||"")].join(";")+"\n";});});
+  }
+  baixar("voaseg_postura_consolidado.csv",s,"text/csv;charset=utf-8");
+});
+
+/* ---------- sessão: salvar e retomar ---------- */
+const CHAVE_SESSAO="voaseg_postura_sessao_v1";
+function estadoSessao(){
+  return JSON.parse(JSON.stringify({
+    quando:new Date().toISOString(),
+    segs:SEGMENTOS.map(s=>({id:s.id,l1:s.l1,l2:s.l2,e1:s.e1,e2:s.e2,origem:s.origem,origemExt:s.origemExt})),
+    org:{modo:el("modo").value,prod:el("prod").value,ativ:el("ativ").value,jorn:el("jorn").value,conf:el("conf").value},
+    ident:{empresa:el("idEmpresa").value,setor:el("idSetor").value,ghe:el("idGhe").value,
+           aval:el("idAval").value,reg:el("idReg").value,data:el("idData").value},
+    freqMap,consolidado,reba:rebaState,rula:rulaState,sugestao,preset:presetAtual,
+    videos:videos.map(v=>({id:v.id,nome:v.nome,hash:v.hash,dur:v.dur,w:v.w,h:v.h,
+      meta:v.meta,calib:v.calib,analise:v.analise,incluir:v.incluir}))
+  }));
+}
+function salvarSessao(){
+  try{
+    const st=estadoSessao();
+    try{localStorage.setItem(CHAVE_SESSAO,JSON.stringify(st));return;}catch(e1){}
+    st.videos.forEach(v=>{if(v.analise)delete v.analise.fotos;});
+    try{localStorage.setItem(CHAVE_SESSAO,JSON.stringify(st));return;}catch(e2){}
+    st.videos.forEach(v=>{if(v.analise)delete v.analise.serie;});
+    localStorage.setItem(CHAVE_SESSAO,JSON.stringify(st));
+  }catch(e){}
+}
+let salvarTimer=null;
+const salvarDebounce=()=>{clearTimeout(salvarTimer);salvarTimer=setTimeout(salvarSessao,1500);};
+function restaurarSessao(st){
+  (st.segs||[]).forEach(sv=>{const s=SEGMAP[sv.id];if(!s)return;
+    s.l1=sv.l1;s.l2=sv.l2;s.origem=sv.origem||"";
+    if(s.sinal){s.e1=(sv.e1===undefined?s.e1:sv.e1);s.e2=(sv.e2===undefined?s.e2:sv.e2);s.origemExt=sv.origemExt||"";}});
+  montarLimiares();
+  const o=st.org||{};
+  el("modo").value=o.modo||"ciclico";el("prod").value=o.prod||"";el("ativ").value=o.ativ||"";
+  el("jorn").value=o.jorn||528;el("conf").value=o.conf||0.35;aplicarModo();
+  const idn=st.ident||{};
+  el("idEmpresa").value=idn.empresa||"";el("idSetor").value=idn.setor||"";el("idGhe").value=idn.ghe||"";
+  el("idAval").value=idn.aval||"";el("idReg").value=idn.reg||"";el("idData").value=idn.data||"";
+  freqMap=st.freqMap||{};consolidado=st.consolidado||null;rebaState=st.reba||null;
+  rulaState=st.rula||null;sugestao=st.sugestao||null;
+  presetAtual=st.preset||"personalizado";el("presetSel").value=presetAtual;
+  videos=(st.videos||[]).map(v=>({...v,file:null,url:null}));
+  selId=null;renderLista();renderFreq();
+  if(videos.length)selecionar(videos[0].id);
+  el("status").textContent="Avaliação restaurada. Os vídeos foram salvos SEM o arquivo de imagem — para rever o vídeo ou reanalisar, reanexe o mesmo arquivo no campo de adicionar (ele reconhece pelo nome). Resultados, fichas e consolidação já estão aqui.";
+  salvarSessao();
+}
+
+el("btnCsvSerie").addEventListener("click",()=>{
+  const vs=videos.filter(v=>v.analise&&v.analise.serie&&v.analise.serie.length);
+  if(!vs.length){el("status").textContent="Nenhuma série disponível — analise um vídeo nesta sessão (sessões restauradas podem ter sido salvas sem a série).";return;}
+  const cols=["tronco_flex","tronco_lat","cervical","ombroE","ombroD","ombroE_abd","ombroD_abd","cotoveloE","cotoveloD","joelhoE","joelhoD"];
+  let sc="video;t_s;"+cols.join(";")+"\n";
+  vs.forEach(v=>{
+    const nome=(v.meta.rotulo||v.nome).replace(/;/g,",");
+    v.analise.serie.forEach(q=>{
+      sc+=nome+";"+String(q.t).replace(".",",")+";"+cols.map(cid=>{const a=q.ang[cid];return(a===null||a===undefined)?"":String((+a).toFixed(1)).replace(".",",");}).join(";")+"\n";
+    });
+  });
+  baixar("voaseg_postura_serie.csv",sc,"text/csv;charset=utf-8");
+});
+
+/* ---------- nova avaliação ---------- */
+el("btnNova").addEventListener("click",()=>{
+  if(!videos.length&&!consolidado){el("status").textContent="Não há avaliação em andamento.";return;}
+  if(!confirm("Isto apaga TODA a avaliação atual: vídeos, análises, frequências, consolidação e identificação.\n\nJá exportou o JSON? Sem ele o trabalho não volta.\n\nOK para apagar e começar do zero."))return;
+  try{localStorage.removeItem(CHAVE_SESSAO);}catch(e){}
+  videos.forEach(v=>{try{if(v.url)URL.revokeObjectURL(v.url);}catch(e){}});
+  videos=[];selId=null;consolidado=null;freqMap={};rebaState=null;el("rbOut").innerHTML="";rulaState=null;el("rlOut").innerHTML="";sugestao=null;el("sugOut").innerHTML="";el("sugBox").classList.add("hidden");
+  presetAtual="personalizado";el("presetSel").value="personalizado";
+  vid.removeAttribute("src");vid.load();
+  octx.clearRect(0,0,overlay.width,overlay.height);
+  el("hint").textContent="adicione vídeos e selecione um na lista";
+  el("hint").classList.remove("hidden");
+  el("vform").style.opacity=.4;el("vform").style.pointerEvents="none";
+  el("vlist").innerHTML="";el("vqa").innerHTML="";el("freqBox").innerHTML="";
+  el("consAlerts").innerHTML="";el("consOut").innerHTML="";el("consOut").classList.add("hidden");
+  ["idEmpresa","idSetor","idGhe","idData","prod","ativ"].forEach(id=>el(id).value="");
+  el("bar").style.width="0";el("calibTxt").textContent="sem escala";el("travaTxt").textContent="sem trava — detector livre";
+  el("status").textContent="Nova avaliação iniciada.";
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+["idEmpresa","idSetor","idGhe","idAval","idReg","idData","prod","ativ","jorn","conf","modo"]
+  .forEach(id=>el(id).addEventListener("input",salvarDebounce));
+
+aplicarModo();
+(function(){
+  try{
+    const raw=localStorage.getItem(CHAVE_SESSAO);if(!raw)return;
+    const st=JSON.parse(raw);const d=new Date(st.quando);
+    const box=el("retomarBox");box.classList.remove("hidden");
+    box.innerHTML=`Há uma avaliação em andamento salva em <b>${d.toLocaleString("pt-BR")}</b> — ${(st.videos||[]).length} vídeo(s), ${st.consolidado?"com":"sem"} consolidação. `+
+      `<button class="mini" id="btnRetomar" style="margin-left:8px">Retomar</button> `+
+      `<button class="mini danger" id="btnDescartar">Descartar</button>`;
+    el("btnRetomar").onclick=()=>{restaurarSessao(st);box.classList.add("hidden");};
+    el("btnDescartar").onclick=()=>{if(confirm("Descartar a avaliação salva? Isso não pode ser desfeito."))
+      {localStorage.removeItem(CHAVE_SESSAO);box.classList.add("hidden");}};
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
